@@ -1,0 +1,605 @@
+<!-- ضع هذا الكود داخل حاوية تبويب قنوات M3U فقط دون تعديل باقي الصفحة -->
+<div id="iptvTabRoot" dir="rtl">
+  <style>
+    #iptvTabRoot {
+      --iptv-bg: #111115;
+      --iptv-card: #17171d;
+      --iptv-elev: #202028;
+      --iptv-border: rgba(255, 255, 255, 0.09);
+      --iptv-text: #f4f4f6;
+      --iptv-muted: #a1a1aa;
+      --iptv-red: #c81e1e;
+      --iptv-red-hover: #e02424;
+      --iptv-gold: #facc15;
+      color: var(--iptv-text);
+      font-family: inherit;
+      margin-top: 10px;
+    }
+
+    #iptvTabRoot .iptvTab_panel {
+      background: var(--iptv-card);
+      border: 1px solid var(--iptv-border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    #iptvTabRoot .iptvTab_row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    #iptvTabRoot .iptvTab_modeSwitch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    #iptvTabRoot .iptvTab_modeBtn {
+      background: var(--iptv-elev);
+      color: var(--iptv-muted);
+      border: 1px solid var(--iptv-border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #iptvTabRoot .iptvTab_modeBtn.is-active {
+      background: var(--iptv-red);
+      border-color: var(--iptv-red);
+      color: #fff;
+    }
+
+    #iptvTabRoot .iptvTab_input,
+    #iptvTabRoot .iptvTab_select {
+      width: 100%;
+      background: var(--iptv-elev);
+      color: var(--iptv-text);
+      border: 1px solid var(--iptv-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    #iptvTabRoot .iptvTab_input:focus,
+    #iptvTabRoot .iptvTab_select:focus {
+      border-color: var(--iptv-red);
+    }
+
+    #iptvTabRoot .iptvTab_xtreamGrid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      #iptvTabRoot .iptvTab_xtreamGrid {
+        grid-template-columns: 2fr 1fr 1fr;
+      }
+    }
+
+    #iptvTabRoot .iptvTab_btn {
+      background: var(--iptv-elev);
+      color: var(--iptv-text);
+      border: 1px solid var(--iptv-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #iptvTabRoot .iptvTab_btnPrimary {
+      background: var(--iptv-red);
+      border-color: var(--iptv-red);
+      color: #fff;
+    }
+
+    #iptvTabRoot .iptvTab_btnPrimary:hover {
+      background: var(--iptv-red-hover);
+    }
+
+    #iptvTabRoot .iptvTab_cats {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin: 10px 0;
+      scrollbar-width: none;
+    }
+
+    #iptvTabRoot .iptvTab_cats::-webkit-scrollbar {
+      display: none;
+    }
+
+    #iptvTabRoot .iptvTab_catChip {
+      background: var(--iptv-elev);
+      color: var(--iptv-muted);
+      border: 1px solid var(--iptv-border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    #iptvTabRoot .iptvTab_catChip.is-active {
+      background: var(--iptv-red);
+      border-color: var(--iptv-red);
+      color: #fff;
+    }
+
+    #iptvTabRoot .iptvTab_metaBar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--iptv-muted);
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #iptvTabRoot .iptvTab_grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    #iptvTabRoot .iptvTab_card {
+      background: var(--iptv-card);
+      border: 1px solid var(--iptv-border);
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+    }
+
+    #iptvTabRoot .iptvTab_cardTop {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    #iptvTabRoot .iptvTab_logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--iptv-elev);
+      border: 1px solid var(--iptv-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    #iptvTabRoot .iptvTab_logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+      padding: 3px;
+    }
+
+    #iptvTabRoot .iptvTab_title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    #iptvTabRoot .iptvTab_sub {
+      font-size: 11px;
+      color: var(--iptv-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    #iptvTabRoot .iptvTab_actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    #iptvTabRoot .iptvTab_play {
+      flex: 1;
+      background: var(--iptv-red);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #iptvTabRoot .iptvTab_fav {
+      width: 34px;
+      background: var(--iptv-elev);
+      color: var(--iptv-text);
+      border: 1px solid var(--iptv-border);
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    #iptvTabRoot .iptvTab_fav.is-fav {
+      color: var(--iptv-gold);
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    #iptvTabRoot .iptvTab_playerBox {
+      background: #0b0b0e;
+      border: 1px solid rgba(200, 30, 30, 0.45);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    #iptvTabRoot .iptvTab_playerBox.is-open {
+      display: block;
+    }
+
+    #iptvTabRoot .iptvTab_playerHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--iptv-elev);
+      gap: 8px;
+    }
+
+    #iptvTabRoot video.iptvTab_video {
+      width: 100%;
+      max-height: 52vh;
+      background: #000;
+      display: block;
+    }
+
+    #iptvTabRoot .iptvTab_empty {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--iptv-muted);
+      background: var(--iptv-card);
+      border: 1px dashed var(--iptv-border);
+      border-radius: 13px;
+      font-size: 13px;
+      grid-column: 1 / -1;
+    }
+  </style>
+
+  <!-- المشغل المدمج داخل التبويب -->
+  <div class="iptvTab_playerBox" id="iptvTab_playerBox">
+    <div class="iptvTab_playerHead">
+      <div style="min-width:0;">
+        <div id="iptvTab_nowTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">المشغل</div>
+        <div id="iptvTab_nowGroup" style="font-size:11px;color:var(--iptv-muted);"></div>
+      </div>
+      <div class="iptvTab_row">
+        <a id="iptvTab_extLink" href="#" target="_blank" rel="noopener noreferrer" class="iptvTab_btn" style="text-decoration:none;">خارجي ↗</a>
+        <button type="button" class="iptvTab_btn" id="iptvTab_closePlayer">إغلاق ✕</button>
+      </div>
+    </div>
+    <video id="iptvTab_video" class="iptvTab_video" controls playsinline webkit-playsinline autoplay></video>
+  </div>
+
+  <!-- لوحة إضافة اشتراك M3U أو Xtream Codes -->
+  <div class="iptvTab_panel">
+    <div class="iptvTab_modeSwitch">
+      <button type="button" class="iptvTab_modeBtn is-active" data-iptv-mode="m3u">رابط M3U / M3U Plus</button>
+      <button type="button" class="iptvTab_modeBtn" data-iptv-mode="xtream">بيانات Xtream Codes</button>
+    </div>
+
+    <div id="iptvTab_m3uForm">
+      <input type="text" id="iptvTab_m3uInput" class="iptvTab_input" dir="ltr" placeholder="http://server:port/get.php?username=...&password=...&type=m3u_plus" />
+    </div>
+
+    <div id="iptvTab_xtreamForm" style="display:none;">
+      <div class="iptvTab_xtreamGrid">
+        <input type="text" id="iptvTab_xtServer" class="iptvTab_input" dir="ltr" placeholder="http://africamango.xyz:80" />
+        <input type="text" id="iptvTab_xtUser" class="iptvTab_input" dir="ltr" placeholder="Username" />
+        <input type="text" id="iptvTab_xtPass" class="iptvTab_input" dir="ltr" placeholder="Password" />
+      </div>
+    </div>
+
+    <div class="iptvTab_row" style="margin-top:10px;">
+      <button type="button" class="iptvTab_btn iptvTab_btnPrimary" id="iptvTab_loadBtn">↻ تحميل وتشغيل الاشتراك</button>
+      <button type="button" class="iptvTab_btn" id="iptvTab_defaultBtn">اشتراكك الافتراضي</button>
+      <span id="iptvTab_statusBadge" style="font-size:12px;color:var(--iptv-muted);margin-right:auto;">جاهز</span>
+    </div>
+  </div>
+
+  <!-- البحث والأقسام والباقات -->
+  <div class="iptvTab_panel">
+    <input type="search" id="iptvTab_search" class="iptvTab_input" placeholder="ابحث عن قناة، فيلم، مسلسل، أو باقة..." />
+
+    <div class="iptvTab_cats" id="iptvTab_cats">
+      <button type="button" class="iptvTab_catChip is-active" data-iptv-cat="all">الكل</button>
+      <button type="button" class="iptvTab_catChip" data-iptv-cat="live">قنوات مباشرة</button>
+      <button type="button" class="iptvTab_catChip" data-iptv-cat="movies">أفلام</button>
+      <button type="button" class="iptvTab_catChip" data-iptv-cat="series">مسلسلات</button>
+      <button type="button" class="iptvTab_catChip" data-iptv-cat="favorites">المفضلة ★</button>
+    </div>
+
+    <select id="iptvTab_groupSelect" class="iptvTab_select">
+      <option value="ALL">جميع الباقات</option>
+    </select>
+  </div>
+
+  <div class="iptvTab_metaBar">
+    <span>النتائج: <strong id="iptvTab_shownCount">0</strong> / <strong id="iptvTab_totalCount">0</strong></span>
+    <span id="iptvTab_hostLabel">africamango.xyz</span>
+  </div>
+
+  <div class="iptvTab_grid" id="iptvTab_grid"></div>
+
+  <script>
+    (function () {
+      const DEFAULT_URL =
+        "http://africamango.xyz:80/get.php?username=3AA21F503698&password=D72D0A257352&type=m3u_plus";
+      const KEY_URL = "iptvTab_saved_url_v1";
+      const KEY_FAV = "iptvTab_saved_favs_v1";
+
+      let items = [];
+      let activeCat = "all";
+      let activeGroup = "ALL";
+      let searchTerm = "";
+      let hlsPlayer = null;
+
+      const q = (id) => document.getElementById(id);
+
+      function getSavedUrl() {
+        return (localStorage.getItem(KEY_URL) || DEFAULT_URL).trim();
+      }
+
+      function getFavs() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY_FAV) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function toggleFav(url) {
+        const s = new Set(getFavs());
+        if (s.has(url)) s.delete(url);
+        else s.add(url);
+        localStorage.setItem(KEY_FAV, JSON.stringify(Array.from(s)));
+        renderList();
+      }
+
+      function esc(v) {
+        return String(v || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function buildXtreamUrl() {
+        let host = q("iptvTab_xtServer").value.trim().replace(/\/+$/, "");
+        const user = encodeURIComponent(q("iptvTab_xtUser").value.trim());
+        const pass = encodeURIComponent(q("iptvTab_xtPass").value.trim());
+        if (!host || !user || !pass) return "";
+        if (!/^https?:\/\//i.test(host)) host = "http://" + host;
+        return `${host}/get.php?username=${user}&password=${pass}&type=m3u_plus`;
+      }
+
+      async function fetchPlaylist(targetUrl) {
+        const finalUrl = (targetUrl || getSavedUrl()).trim();
+        localStorage.setItem(KEY_URL, finalUrl);
+        q("iptvTab_m3uInput").value = finalUrl;
+
+        try {
+          q("iptvTab_hostLabel").textContent = new URL(finalUrl).hostname;
+        } catch {
+          q("iptvTab_hostLabel").textContent = "M3U Plus";
+        }
+
+        q("iptvTab_statusBadge").textContent = "جاري التحميل...";
+        q("iptvTab_grid").innerHTML = `<div class="iptvTab_empty">جاري سحب القنوات والأفلام والمسلسلات...</div>`;
+
+        try {
+          const resp = await fetch(`/api/iptv?url=${encodeURIComponent(finalUrl)}`);
+          const data = await resp.json();
+          if (!resp.ok || !Array.isArray(data.channels)) {
+            throw new Error(data.error || "تعذر تحميل القائمة");
+          }
+          items = data.channels;
+          fillGroups(data.groups || []);
+          q("iptvTab_statusBadge").textContent = `متصل (${items.length})`;
+          renderList();
+        } catch (err) {
+          q("iptvTab_statusBadge").textContent = "خطأ في الاتصال";
+          q("iptvTab_grid").innerHTML = `<div class="iptvTab_empty">${esc(err.message)}</div>`;
+        }
+      }
+
+      function fillGroups(groups) {
+        const prev = activeGroup;
+        q("iptvTab_groupSelect").innerHTML = `<option value="ALL">جميع الباقات (${items.length})</option>`;
+        groups.forEach((g) => {
+          const opt = document.createElement("option");
+          opt.value = g;
+          opt.textContent = g;
+          q("iptvTab_groupSelect").appendChild(opt);
+        });
+        if (groups.includes(prev)) {
+          q("iptvTab_groupSelect").value = prev;
+        } else {
+          activeGroup = "ALL";
+          q("iptvTab_groupSelect").value = "ALL";
+        }
+      }
+
+      function renderList() {
+        const favSet = new Set(getFavs());
+        const term = searchTerm.trim().toLowerCase();
+
+        const filtered = items.filter((ch) => {
+          if (activeCat === "favorites" && !favSet.has(ch.url)) return false;
+          if (activeCat !== "all" && activeCat !== "favorites" && ch.kind !== activeCat) return false;
+          if (activeGroup !== "ALL" && ch.group !== activeGroup) return false;
+          if (term && !`${ch.name} ${ch.group}`.toLowerCase().includes(term)) return false;
+          return true;
+        });
+
+        q("iptvTab_totalCount").textContent = items.length;
+        q("iptvTab_shownCount").textContent = filtered.length;
+
+        if (!filtered.length) {
+          q("iptvTab_grid").innerHTML = `<div class="iptvTab_empty">لا توجد عناصر مطابقة للبحث أو القسم الحالي.</div>`;
+          return;
+        }
+
+        const slice = filtered.slice(0, 240);
+        q("iptvTab_grid").innerHTML = slice
+          .map((ch) => {
+            const isFav = favSet.has(ch.url);
+            const fb = esc((ch.name || "TV").trim().slice(0, 2).toUpperCase());
+            const logoHtml = ch.logo
+              ? `<img src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" onerror="this.parentElement.textContent='${fb}'" />`
+              : fb;
+
+            return `
+              <div class="iptvTab_card">
+                <div class="iptvTab_cardTop">
+                  <div class="iptvTab_logo">${logoHtml}</div>
+                  <div style="min-width:0;flex:1;">
+                    <div class="iptvTab_title" title="${esc(ch.name)}">${esc(ch.name)}</div>
+                    <div class="iptvTab_sub" title="${esc(ch.group)}">${esc(ch.group)}</div>
+                  </div>
+                </div>
+                <div class="iptvTab_actions">
+                  <button type="button" class="iptvTab_play" data-url="${esc(ch.url)}" data-name="${esc(ch.name)}" data-group="${esc(ch.group)}">▶ تشغيل</button>
+                  <button type="button" class="iptvTab_fav ${isFav ? "is-fav" : ""}" data-fav="${esc(ch.url)}" title="المفضلة">★</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        q("iptvTab_grid").querySelectorAll("[data-url]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            playStream(btn.getAttribute("data-url"), btn.getAttribute("data-name"), btn.getAttribute("data-group"));
+          });
+        });
+
+        q("iptvTab_grid").querySelectorAll("[data-fav]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleFav(btn.getAttribute("data-fav")));
+        });
+      }
+
+      function playStream(url, name, group) {
+        q("iptvTab_nowTitle").textContent = name || "تشغيل";
+        q("iptvTab_nowGroup").textContent = group || "";
+        q("iptvTab_extLink").href = url;
+        q("iptvTab_playerBox").classList.add("is-open");
+        q("iptvTab_playerBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+        if (hlsPlayer) {
+          hlsPlayer.destroy();
+          hlsPlayer = null;
+        }
+
+        const vid = q("iptvTab_video");
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+
+        if (vid.canPlayType("application/vnd.apple.mpegurl")) {
+          vid.src = url;
+          vid.play().catch(() => {});
+        } else if (url.toLowerCase().includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
+          hlsPlayer = new window.Hls({ enableWorker: true });
+          hlsPlayer.loadSource(url);
+          hlsPlayer.attachMedia(vid);
+          hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
+        } else {
+          vid.src = url;
+          vid.play().catch(() => {});
+        }
+      }
+
+      document.querySelectorAll("[data-iptv-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-iptv-mode]").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          const mode = btn.getAttribute("data-iptv-mode");
+          q("iptvTab_m3uForm").style.display = mode === "m3u" ? "block" : "none";
+          q("iptvTab_xtreamForm").style.display = mode === "xtream" ? "block" : "none";
+        });
+      });
+
+      q("iptvTab_loadBtn").addEventListener("click", () => {
+        const activeMode = document.querySelector("[data-iptv-mode].is-active")?.getAttribute("data-iptv-mode");
+        if (activeMode === "xtream") {
+          const built = buildXtreamUrl();
+          if (!built) {
+            q("iptvTab_statusBadge").textContent = "أدخل السيرفر واليوزر والباسورد";
+            return;
+          }
+          fetchPlaylist(built);
+        } else {
+          fetchPlaylist(q("iptvTab_m3uInput").value);
+        }
+      });
+
+      q("iptvTab_defaultBtn").addEventListener("click", () => {
+        fetchPlaylist(DEFAULT_URL);
+      });
+
+      q("iptvTab_search").addEventListener("input", (e) => {
+        searchTerm = e.target.value;
+        renderList();
+      });
+
+      q("iptvTab_groupSelect").addEventListener("change", (e) => {
+        activeGroup = e.target.value;
+        renderList();
+      });
+
+      document.querySelectorAll("[data-iptv-cat]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll("[data-iptv-cat]").forEach((c) => c.classList.remove("is-active"));
+          chip.classList.add("is-active");
+          activeCat = chip.getAttribute("data-iptv-cat");
+          renderList();
+        });
+      });
+
+      q("iptvTab_closePlayer").addEventListener("click", () => {
+        if (hlsPlayer) {
+          hlsPlayer.destroy();
+          hlsPlayer = null;
+        }
+        const vid = q("iptvTab_video");
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        q("iptvTab_playerBox").classList.remove("is-open");
+      });
+
+      q("iptvTab_m3uInput").value = getSavedUrl();
+      fetchPlaylist(getSavedUrl());
+    })();
+  </script>
+</div>
