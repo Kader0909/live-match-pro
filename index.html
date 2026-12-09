@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مشغّل القنوات</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#10151c;--panel:#18202a;--line:#263241;--text:#e8eef5;--mute:#8a99ab;--accent:#2ec4b6;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f3f6f9;--panel:#fff;--line:#d9e1e9;--text:#17212b;--mute:#5d6c7d;--accent:#0f8f84;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#player{background:#000;position:relative;flex:none}
+video{width:100%;max-height:42vh;display:block;background:#000}
+#now{padding:8px 14px;font-size:14px;background:var(--panel);border-bottom:1px solid var(--line);min-height:36px;color:var(--mute)}
+#now b{color:var(--text)}
+#bar{display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bar input,#bar select{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+#tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--line)}
+#tabs button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:inherit;font-weight:600;cursor:pointer}
+#tabs button.on{color:var(--accent);border-color:var(--accent)}
+#list{flex:1;overflow:auto;padding:6px 10px}
+.ch{display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.ch:hover,.ch.on{background:var(--panel)}
+.ch.on{outline:1px solid var(--accent)}
+.ch img{width:44px;height:44px;object-fit:contain;background:var(--panel);border-radius:8px;flex:none}
+.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch small{display:block;color:var(--mute);font-size:12px}
+#msg{padding:30px 16px;text-align:center;color:var(--mute)}
+#more{display:block;margin:10px auto;padding:10px 24px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+#gear{flex:none;width:44px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font-size:20px;cursor:pointer}
+#cfg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.box{background:var(--panel);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.box h3{margin:0 0 4px}
+.box input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit;direction:ltr;text-align:left}
+.box .row{display:flex;gap:8px}
+.box button{flex:1;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.box button.on,.box button.pri{background:var(--accent);color:#04201d;border-color:var(--accent)}
+.box p{margin:0;font-size:12px;color:var(--mute)}
+#ctl{display:flex;align-items:center;background:var(--panel);border-bottom:1px solid var(--line)}
+#ctl #now{flex:1;border:0;min-width:0}
+#ctl button{flex:none;width:48px;height:44px;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}
+.ch span{flex:1;min-width:0}
+.star{flex:none;background:none;border:0;color:var(--accent);font-size:22px;padding:8px;cursor:pointer}
+#tabs button{font-size:13px;padding:12px 2px}
+.mt{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.mi{flex:1;min-width:0}.mi small{color:var(--mute);font-size:12px}
+.tm{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tm img{width:22px;height:22px;object-fit:contain}
+.tm span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm b{min-width:18px;text-align:center}
+.ms{flex:none;text-align:center;font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:6px;align-items:center;max-width:110px}
+.lv{color:#e5484d;font-weight:700}
+.wb{background:var(--accent);color:#04201d;border:0;border-radius:8px;padding:8px 10px;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="player"><video id="v" controls playsinline autoplay></video></div>
+<div id="ctl"><button id="prev" aria-label="السابقة">⏮</button><div id="now">اختر قناة للتشغيل</div><button id="next" aria-label="التالية">⏭</button></div>
+<div id="bar">
+  <input id="q" type="search" placeholder="ابحث بالاسم">
+  <select id="g"><option value="">كل التصنيفات</option></select>
+  <button id="gear" aria-label="الإعدادات">⚙</button>
+</div>
+<div id="tabs">
+  <button data-k="matches">⚽ مباريات</button>
+  <button data-k="live" class="on">مباشر</button>
+  <button data-k="movies">أفلام</button>
+  <button data-k="series">مسلسلات</button>
+  <button data-k="fav">★ مفضلة</button>
+</div>
+<div id="list"><div id="msg">جارٍ تحميل القنوات…</div></div>
+
+<div id="cfg" hidden>
+  <div class="box">
+    <h3>إضافة اشتراك</h3>
+    <div class="row" id="seg">
+      <button data-m="m3u" class="on">رابط M3U</button>
+      <button data-m="xtream">Xtream Codes</button>
+    </div>
+    <div id="f-m3u" style="display:flex;flex-direction:column;gap:10px">
+      <input id="in-m3u" placeholder="http://server/get.php?username=...&password=..." autocapitalize="off" autocorrect="off">
+    </div>
+    <div id="f-xt" hidden style="display:flex;flex-direction:column;gap:10px">
+      <input id="in-srv" placeholder="السيرفر: http://example.com:8080" autocapitalize="off" autocorrect="off">
+      <input id="in-usr" placeholder="اسم المستخدم" autocapitalize="off" autocorrect="off">
+      <input id="in-pwd" type="password" placeholder="كلمة المرور">
+    </div>
+    <input id="in-key" placeholder="مفتاح API-Football (للمباريات)" autocapitalize="off" autocorrect="off">
+    <p>تُحفظ البيانات في متصفحك فقط على هذا الجهاز.</p>
+    <div class="row">
+      <button id="save" class="pri">حفظ وتحميل</button>
+      <button id="clear">مسح</button>
+      <button id="cancel">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js"></script>
+<script>
+const API = "/api/channels"; // غيّر المسار إذا كان اسم ملف الـ API مختلفًا
+const PAGE = 100;
+let lastSrc = "", all = [], kind = "live", shown = PAGE, hls = null, cur = "";
+const $ = s => document.querySelector(s);
+const list = $("#list"), v = $("#v");
+
+async function load() {
+  try {
+    const r = await fetch(apiUrl());
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "خطأ غير معروف");
+    all = d.channels.filter(c => !/^\s*[#=*_-]{3,}/.test(c.name));
+    render(true);
+  } catch (e) {
+    list.innerHTML = `<div id="msg">تعذر التحميل: ${esc(e.message)}<br>تأكد أن هذه الصفحة وملف الـ API على نفس الموقع.</div>`;
+    if (!hasCfg()) openCfg();
+  }
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function filtered() {
+  const q = $("#q").value.trim().toLowerCase(), g = $("#g").value;
+  return all.filter(c => inKind(c) && (!g || c.group === g) && (!q || c.name.toLowerCase().includes(q)));
+}
+
+function render(resetGroups) {
+  if (kind === "matches") return renderMatches();
+  if (resetGroups) {
+    const gs = [...new Set(all.filter(inKind).map(c => c.group))].sort();
+    $("#g").innerHTML = '<option value="">كل التصنيفات</option>' + gs.map(g => `<option>${esc(g)}</option>`).join("");
+  }
+  const items = filtered();
+  if (!items.length) { list.innerHTML = '<div id="msg">' + (kind === "fav" ? "اضغط ☆ بجانب أي قناة لإضافتها إلى المفضلة" : "لا توجد نتائج") + '</div>'; return; }
+  list.innerHTML = items.slice(0, shown).map(c =>
+    `<div class="ch${c.url === cur ? " on" : ""}" data-id="${c.id}">
+      <img loading="lazy" src="${esc(c.logo)}" alt="" onerror="this.style.visibility='hidden'">
+      <span>${esc(c.name)}<small>${esc(c.group)}</small></span><button class="star" data-n="${esc(c.name)}" aria-label="مفضلة">${favs.has(c.name) ? "★" : "☆"}</button></div>`).join("")
+    + (items.length > shown ? `<button id="more">عرض المزيد (${items.length - shown})</button>` : "");
+}
+
+const proxied = u => "/api/stream?url=" + encodeURIComponent(u);
+let favs = new Set(), curCh = null;
+try { favs = new Set(JSON.parse(localStorage.getItem("iptvfav") || "[]")); } catch (e) {}
+const saveFavs = () => { try { localStorage.setItem("iptvfav", JSON.stringify([...favs])); } catch (e) {} };
+const inKind = c => kind === "fav" ? favs.has(c.name) : c.kind === kind;
+let wd = 0, queue = null, matches = [], mBase = 0, mFetched = 0, mErr = "", curName = "", goodIdx = 0, goodType = "hls", mp = null;
+
+function liveCandidates(url) {
+  const u = new URL(url);
+  const parts = u.pathname.split("/").filter(Boolean);
+  const file = (parts.pop() || "").replace(/\.[a-z0-9]{2,4}$/i, "");
+  const dir = parts.filter(x => x !== "live");
+  const mk = (pre, ext) => `${u.origin}/${[...pre, ...dir, file].join("/")}.${ext}`;
+  return {
+    hls: [mk(["live"], "m3u8"), mk([], "m3u8")],
+    ts: [...new Set([url, mk(["live"], "ts"), mk([], "ts")])]
+  };
+}
+
+async function probe(u, wantHls) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(proxied(u), { signal: ctl.signal });
+    const type = r.headers.get("content-type") || "";
+    const ok = r.ok && (wantHls ? /mpegurl/i.test(type) : !/json|html|text/i.test(type));
+    ctl.abort();
+    return { ok, info: "HTTP " + r.status };
+  } catch (e) {
+    return { ok: false, info: e.name === "AbortError" ? "timeout" : e.message };
+  } finally { clearTimeout(t); }
+}
+
+async function findLive(url) {
+  if (goodType === "ts") return { url, type: "ts" };
+  const c = liveCandidates(url), tried = [];
+  for (const u of [...c.hls.slice(goodIdx), ...c.hls.slice(0, goodIdx)]) {
+    const r = await probe(u, true);
+    tried.push(r.info);
+    if (r.ok) { goodIdx = c.hls.indexOf(u); return { url: u, type: "hls" }; }
+  }
+  if (tried.every(t => t === "HTTP 404")) goodType = "ts"; // المزوّد لا يوفر HLS لهذه القنوات
+  return { url, type: "ts" };
+}
+
+function stopAll() {
+  if (hls) { hls.destroy(); hls = null; }
+  if (mp) { try { mp.destroy(); } catch (e) {} mp = null; }
+}
+
+async function play(c, retry = 0) {
+  cur = c.url; curName = c.name; curCh = c;
+  document.querySelectorAll(".ch.on").forEach(n => n.classList.remove("on"));
+  stopAll();
+  await new Promise(r => setTimeout(r, 900)); // مهلة لإغلاق الاتصال السابق عند المزوّد
+  if (cur !== c.url) return;
+  let url = c.url, type = /\.m3u8(\?|$)/i.test(c.url) ? "hls" : "file";
+  if (c.kind === "live") {
+    $("#now").innerHTML = "جارٍ البحث عن رابط البث…";
+    const f = await findLive(url);
+    if (cur !== c.url) return;
+    if (!f.url) {
+      $("#now").innerHTML = "تعذر تشغيل هذه القناة<br><small dir='ltr'>" + esc(f.fail) + "</small>";
+      return;
+    }
+    url = f.url; type = f.type;
+  }
+  $("#now").innerHTML = "يُشغَّل الآن: <b>" + esc(c.name) + "</b>";
+  const src = url.startsWith("http://") && (type !== "file" || location.protocol === "https:") ? proxied(url) : url;
+  lastSrc = src;
+  if (type === "ts") {
+    if (!(window.mpegts && mpegts.getFeatureList().mseLivePlayback)) {
+      $("#now").innerHTML = "هذه القناة بصيغة TS ولا يدعمها متصفحك (يلزم iOS 17.1 أو أحدث)";
+      return;
+    }
+    mp = mpegts.createPlayer({ type: "mpegts", isLive: true, url: src });
+    mp.attachMediaElement(v);
+    mp.on(mpegts.Events.ERROR, () => {
+      if (cur === c.url && retry < (queue ? 1 : 5)) setTimeout(() => { if (cur === c.url) play(c, retry + 1); }, 2500);
+      else diagnose();
+    });
+    mp.load();
+  } else if (type === "hls" && window.Hls && Hls.isSupported()) {
+    hls = new Hls({ manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4, fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 1500, maxBufferLength: 20 }); hls.loadSource(src); hls.attachMedia(v);
+    hls.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) diagnose(); });
+  } else {
+    v.src = src;
+  }
+  v.play().catch(() => {});
+  clearTimeout(wd);
+  if (queue) wd = setTimeout(() => { if (cur === c.url && queue && (v.paused || v.readyState < 3)) failover(); }, 25000);
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+}
+
+list.addEventListener("click", e => {
+  const wb = e.target.closest(".wb");
+  if (wb) { const m = matches.find(x => String(x.id) === wb.dataset.id); if (m) watchMatch(m); return; }
+  const st = e.target.closest(".star");
+  if (st) { const n = st.dataset.n; favs.has(n) ? favs.delete(n) : favs.add(n); saveFavs(); render(); return; }
+  if (e.target.id === "more") { shown += PAGE; render(); return; }
+  const row = e.target.closest(".ch");
+  if (!row) return;
+  const c = all.find(x => x.id === row.dataset.id);
+  if (c) { queue = null; play(c); row.classList.add("on"); }
+});
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  kind = b.dataset.k; shown = PAGE; $("#g").value = ""; $("#g").hidden = kind === "matches"; render(true);
+  if (kind === "matches") loadMatches();
+});
+$("#q").addEventListener("input", () => { shown = PAGE; render(); });
+$("#g").addEventListener("change", () => { shown = PAGE; render(); });
+async function diagnose() {
+  if (!v.paused && v.readyState > 2) return; // البث يعمل، لا تفتح اتصالًا ثانيًا
+  if (queue && failover()) return;
+  let info = "";
+  try {
+    const r = await fetch(lastSrc, { headers: { Range: "bytes=0-200" } });
+    const t = (await r.text()).slice(0, 120).replace(/[<>]/g, "");
+    info = `HTTP ${r.status} | ${r.headers.get("content-type") || "-"} | ${t}`;
+  } catch (e) { info = "فشل الطلب: " + e.message; }
+  const hint = /\b(401|403|429|502|509)\b/.test(info) ? "<br>اشتراكك قد يكون مشغولًا (اتصال واحد فقط). أغلق أي جهاز آخر وانتظر نصف دقيقة ثم جرّب." : "";
+  $("#now").innerHTML = "تعذر تشغيل هذه القناة" + hint + "<br><small dir='ltr'>" + esc(info) + "</small>";
+}
+v.addEventListener("error", () => { if (cur) diagnose(); });
+v.addEventListener("playing", () => { if (cur) $("#now").innerHTML = "يُشغَّل الآن: <b>" + esc(curName) + "</b>"; });
+let cfg = {};
+try { cfg = JSON.parse(localStorage.getItem("iptvcfg") || "{}"); } catch (e) {}
+let mode = cfg.mode || "m3u";
+const hasCfg = () => (cfg.mode === "m3u" && cfg.m3u) || (cfg.mode === "xtream" && cfg.server && cfg.user && cfg.pass);
+function apiUrl() {
+  let t = "";
+  if (cfg.mode === "m3u" && cfg.m3u) t = cfg.m3u;
+  else if (cfg.mode === "xtream" && hasCfg()) {
+    let s = cfg.server.trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+    t = `${s}/get.php?username=${encodeURIComponent(cfg.user.trim())}&password=${encodeURIComponent(cfg.pass.trim())}&type=m3u_plus&output=m3u8`;
+  }
+  return t ? API + "?url=" + encodeURIComponent(t) : API;
+}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#f-m3u").hidden = m !== "m3u";
+  $("#f-xt").hidden = m !== "xtream";
+}
+function openCfg() {
+  $("#in-m3u").value = cfg.m3u || ""; $("#in-srv").value = cfg.server || "";
+  $("#in-key").value = cfg.key || ""; $("#in-usr").value = cfg.user || ""; $("#in-pwd").value = cfg.pass || "";
+  setMode(mode); $("#cfg").hidden = false;
+}
+$("#gear").onclick = openCfg;
+$("#cancel").onclick = () => { $("#cfg").hidden = true; };
+$("#seg").onclick = e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); };
+$("#save").onclick = () => {
+  cfg = { mode, m3u: $("#in-m3u").value.trim(), server: $("#in-srv").value.trim(), user: $("#in-usr").value.trim(), pass: $("#in-pwd").value, key: $("#in-key").value.trim() };
+  try { localStorage.setItem("iptvcfg", JSON.stringify(cfg)); } catch (e) {}
+  $("#cfg").hidden = true;
+  list.innerHTML = '<div id="msg">جارٍ تحميل القنوات…</div>';
+  load();
+};
+$("#clear").onclick = () => {
+  cfg = {}; try { localStorage.removeItem("iptvcfg"); } catch (e) {}
+  ["#in-m3u", "#in-srv", "#in-usr", "#in-pwd", "#in-key"].forEach(i => { $(i).value = ""; });
+};
+// ==MATCHES==
+const LIVE_ST = ["1H", "2H", "ET", "BT", "P", "LIVE", "HT"], DONE_ST = ["FT", "AET", "PEN", "AWD", "WO", "CANC", "ABD", "PST"];
+const ST_AR = { HT: "استراحة", BT: "استراحة", FT: "انتهت", AET: "انتهت (إضافي)", PEN: "انتهت (ترجيح)", AWD: "انتهت", WO: "انتهت", PST: "مؤجلة", CANC: "ملغاة", ABD: "ملغاة", SUSP: "موقوفة", INT: "متوقفة" };
+const hm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + "س " + (m % 60) + "د" : m + "د"; };
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff ]/g, " ").replace(/\s+/g, " ").trim();
+const toks = n => norm(n).split(" ").filter(w => w.length >= 4 && !["club", "football", "sporting"].includes(w));
+const LEAGUE_HINTS = [
+  [/premier league/i, ["premier", "sky sports", "tnt", "bein"]],
+  [/la liga|laliga/i, ["laliga", "la liga", "movistar", "bein"]],
+  [/serie a/i, ["serie a", "dazn", "bein"]],
+  [/bundesliga/i, ["bundesliga", "sky sport", "bein"]],
+  [/ligue 1/i, ["ligue 1", "ligue1", "canal", "bein"]],
+  [/champions|europa|conference|uefa/i, ["champions", "uefa", "bein", "canal", "tnt"]],
+  [/world cup|euro|nations|friendl|africa|caf|arab/i, ["bein", "ssc", "arryadia", "sport"]]
+];
+const SPORT_KW = /bein|sport|ssc|canal|dazn|sky|tnt|arryadia|alkass|sharjah|abu dhabi|match|live/;
+
+function rankChannels(m) {
+  const hints = [];
+  LEAGUE_HINTS.forEach(([re, ks]) => { if (re.test(m.lg)) hints.push(...ks); });
+  const country = norm(m.co || "");
+  const ts = [toks(m.h), toks(m.a)];
+  return all.filter(c => c.kind === "live").map(c => {
+    const t = norm(c.name + " " + c.group);
+    let s = 0;
+    const hits = ts.filter(tk => tk.some(w => t.includes(w))).length;
+    s += hits === 2 ? 40 : hits === 1 ? 12 : 0;
+    s += new Set(hints.filter(h => t.includes(h))).size * 3;
+    if (country.length > 3 && t.includes(country)) s += 3;
+    if (SPORT_KW.test(t)) s += 2;
+    if (/\bfhd\b/.test(t)) s += 1.5; else if (/\bhd\b/.test(t)) s += 1;
+    if (/\b[48]k\b/.test(t)) s -= 1.5;
+    if (/hevc|h265/.test(t)) s -= 3;
+    if (/\bsd\b/.test(t)) s -= 0.5;
+    return { c, s };
+  }).filter(x => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 10).map(x => x.c);
+}
+
+function watchMatch(m) {
+  if (!all.length) { $("#now").innerHTML = "لم تُحمَّل قنوات بعد، تحقق من الإعدادات ⚙"; return; }
+  const cands = rankChannels(m);
+  if (!cands.length) { $("#now").innerHTML = "لم أجد قنوات مناسبة لهذه المباراة في قائمتك"; return; }
+  queue = { list: cands, i: 0 };
+  play(cands[0]);
+}
+
+function failover() {
+  if (!queue || queue.i + 1 >= queue.list.length) { queue = null; return false; }
+  const c = queue.list[++queue.i];
+  $("#now").innerHTML = "تبديل تلقائي إلى: <b>" + esc(c.name) + "</b> (" + (queue.i + 1) + "/" + queue.list.length + ")";
+  play(c);
+  return true;
+}
+
+async function loadMatches(force) {
+  if (!force && matches.length && Date.now() - mFetched < 120000) return;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Algiers";
+    const r = await fetch("/api/matches?tz=" + encodeURIComponent(tz), { headers: cfg.key ? { "x-football-key": cfg.key } : {} });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "خطأ غير معروف");
+    matches = d.matches; mBase = d.fetchedAt; mFetched = Date.now(); mErr = "";
+  } catch (e) { mErr = e.message; }
+  if (kind === "matches") renderMatches();
+}
+
+function mInfo(m) {
+  const now = Date.now();
+  if (["1H", "2H", "ET", "LIVE"].includes(m.st)) {
+    const min = (m.el || 0) + Math.floor((now - mBase) / 60000), end = m.st === "ET" ? 120 : 90;
+    return { live: 1, t: min + "′ · المتبقي ≈ " + Math.max(0, end - min) + "د" };
+  }
+  if (LIVE_ST.includes(m.st)) return { live: 1, t: ST_AR[m.st] || m.st };
+  if (DONE_ST.includes(m.st)) return { done: 1, t: ST_AR[m.st] || m.st };
+  const d = m.ts * 1000 - now;
+  return { t: d > 0 ? "يبدأ بعد " + hm(d) : "يبدأ قريبًا" };
+}
+
+function renderMatches() {
+  if (!matches.length) { list.innerHTML = '<div id="msg">' + (mErr ? esc(mErr) : "جارٍ تحميل المباريات…") + "</div>"; return; }
+  const q = $("#q").value.trim().toLowerCase(), top = list.scrollTop;
+  const rows = matches.map(m => ({ m, i: mInfo(m) }))
+    .filter(x => !q || (x.m.h + " " + x.m.a + " " + x.m.lg + " " + x.m.co).toLowerCase().includes(q))
+    .sort((a, b) => ((b.i.live || 0) - (a.i.live || 0)) || ((a.i.done || 0) - (b.i.done || 0)) || (a.m.ts - b.m.ts));
+  const img = u => `<img loading="lazy" src="${esc(u || "")}" alt="" onerror="this.style.visibility='hidden'">`;
+  list.innerHTML = rows.slice(0, shown).map(({ m, i }) =>
+    `<div class="mt"><div class="mi"><small>${esc(m.lg)} · ${esc(m.co || "")}</small>
+      <div class="tm">${img(m.hl)}<span>${esc(m.h)}</span><b>${m.hg ?? "-"}</b></div>
+      <div class="tm">${img(m.al)}<span>${esc(m.a)}</span><b>${m.ag ?? "-"}</b></div></div>
+      <div class="ms"><div class="${i.live ? "lv" : ""}">${i.t}</div>${i.done ? "" : `<button class="wb" data-id="${m.id}">▶ شاهد</button>`}</div></div>`).join("")
+    + (rows.length > shown ? `<button id="more">عرض المزيد (${rows.length - shown})</button>` : "");
+  list.scrollTop = top;
+}
+setInterval(() => { if (kind === "matches" && matches.length) renderMatches(); }, 30000);
+setInterval(() => { if (kind === "matches") loadMatches(true); }, 120000);
+// ==/MATCHES==
+
+function step(d) {
+  if (kind === "matches") return;
+  queue = null;
+  const items = filtered();
+  if (!items.length) return;
+  let i = items.findIndex(x => x.url === cur);
+  i = i < 0 ? 0 : (i + d + items.length) % items.length;
+  shown = Math.max(shown, i + 1);
+  play(items[i]); render();
+  const on = list.querySelector(".ch.on"); if (on) on.scrollIntoView({ block: "nearest" });
+}
+$("#prev").onclick = () => step(-1);
+$("#next").onclick = () => step(1);
+load();
+</script>
+</body>
+</html>
