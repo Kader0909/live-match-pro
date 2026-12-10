@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><title>Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<style>
+body{margin:0;background:#0b0d12;color:#eef2f7;font-family:system-ui,Tahoma,sans-serif;padding:16px}
+.b{max-width:520px;margin:auto}input,button{width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #2a3344;background:#151a23;color:inherit;font:inherit;direction:ltr;text-align:left}
+button{background:#ff7a1a;color:#1a0d00;font-weight:700;border:0;cursor:pointer;direction:rtl;text-align:center}button.g{background:#242c3a;color:inherit}
+h4{margin:18px 0 2px;color:#8d9bb0}p{color:#8d9bb0;font-size:13px;line-height:1.6}#out{color:#ffd166;white-space:pre-wrap}[hidden]{display:none!important}
+</style></head>
+<body><div class="b">
+<h2>لوحة الإدارة</h2>
+<input id="pw" type="password" placeholder="كلمة مرور الإدارة" autocomplete="current-password">
+<button id="login">دخول</button><p id="err" style="color:#e5484d"></p>
+<div id="panel" hidden>
+  <p id="st"></p>
+  <h4>مصدر الأفلام والمسلسلات (M3U / Xtream)</h4>
+  <input id="link" placeholder="http://server/get.php?username=..&password=.." autocapitalize="off" autocorrect="off">
+  <p>أو أدخل البيانات منفصلة:</p>
+  <input id="srv" placeholder="http://server:port" autocapitalize="off"><input id="usr" placeholder="username" autocapitalize="off"><input id="pas" type="password" placeholder="password">
+  <h4>المفاتيح (اتركها فارغة لعدم التغيير)</h4>
+  <input id="tm" placeholder="TMDB API key" autocapitalize="off"><input id="fb" placeholder="API-Football key" autocapitalize="off">
+  <button id="save">حفظ</button><button class="g" id="test">اختبار المصدر</button>
+  <p id="out"></p>
+</div></div>
+<script>
+const $ = s => document.querySelector(s);
+let pw = sessionStorage.getItem("adm") || "";
+const call = async (m, body) => {
+  const r = await fetch("/api/admin", { method: m, headers: { "x-admin": pw, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d;
+};
+async function status() {
+  const d = await call("GET");
+  $("#st").textContent = (d.host ? "المصدر الحالي: " + d.host + " · " + d.user : "لا يوجد مصدر بعد") + " · TMDB: " + (d.tmdb ? "✓" : "✗") + " · المباريات: " + (d.football ? "✓" : "✗") +
+    (d.persistent ? "" : "\n⚠ لا يوجد تخزين دائم: قد تضيع الإعدادات عند إعادة تشغيل الخادم (راجع التعليمات).");
+  $("#st").style.whiteSpace = "pre-wrap"; $("#panel").hidden = false;
+}
+async function login() {
+  pw = $("#pw").value || pw; $("#err").textContent = "";
+  try { await status(); sessionStorage.setItem("adm", pw); } catch (e) { $("#err").textContent = e.message; }
+}
+$("#login").onclick = login; if (pw) login();
+$("#save").onclick = async () => {
+  try {
+    await call("POST", { link: $("#link").value.trim(), server: $("#srv").value.trim(), user: $("#usr").value.trim(), pass: $("#pas").value, tmdb: $("#tm").value, football: $("#fb").value });
+    ["link", "srv", "usr", "pas", "tm", "fb"].forEach(i => { $("#" + i).value = ""; });
+    $("#out").textContent = "تم الحفظ ✓"; await status();
+  } catch (e) { $("#out").textContent = e.message; }
+};
+$("#test").onclick = async () => {
+  $("#out").textContent = "جارٍ الاختبار…";
+  try {
+    const q = t => fetch("/api/vod?a=list&limit=1&t=" + t).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d.total; });
+    const [m, s] = await Promise.all([q("vod"), q("series")]);
+    $("#out").textContent = "يعمل ✓ — أفلام: " + m + " · مسلسلات: " + s;
+  } catch (e) { $("#out").textContent = "فشل: " + e.message; }
+};
+</script></body></html>
