@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Riveo IPTV</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HLS.js for non-Safari browsers -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-app: #F6F6F4;
+      --card-bg: #FFFFFF;
+      --text-primary: #111111;
+      --text-secondary: #767676;
+      --accent-blue: #007AFF;
+      --accent-emerald: #1E7E5A;
+      --border-subtle: rgba(0, 0, 0, 0.045);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #E8E8E4;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #app-shell {
+      width: 100%;
+      max-width: 430px;
+      background-color: var(--bg-app);
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+      overflow-x: hidden;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .ios-glass-pill {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.055), 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .ios-tab-bar {
+      background: rgba(252, 252, 251, 0.86);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .ios-card {
+      background: var(--card-bg);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .ios-card-press {
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), background-color 0.14s ease;
+    }
+    .ios-card-press:active {
+      transform: scale(0.98);
+      background-color: #F2F2F0;
+    }
+
+    .mono-version {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-shell">
+  <!-- iOS Status Bar -->
+  <header class="sticky top-0 z-30 bg-[#F6F6F4]/90 backdrop-blur-md px-6 pt-3 pb-1.5 flex items-center justify-between select-none">
+    <div id="ios-clock" class="text-[15px] font-semibold tracking-tight text-black">06:52</div>
+    <div class="flex items-center space-x-1.5 text-black">
+      <svg class="w-[17px] h-[11px]" viewBox="0 0 18 12" fill="currentColor">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4.5" y="6" width="3" height="6" rx="1"/>
+        <rect x="9" y="3.5" width="3" height="8.5" rx="1"/>
+        <rect x="13.5" y="1" width="3" height="11" rx="1"/>
+      </svg>
+      <svg class="w-[16px] h-[12px]" viewBox="0 0 16 12" fill="currentColor">
+        <path d="M8 9.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm-3.6-2.1a5.2 5.2 0 0 1 7.2 0l1.1-1.2a6.8 6.8 0 0 0-9.4 0l1.1 1.2zm-2.5-2.6a8.8 8.8 0 0 1 12.2 0l1.1-1.2a10.4 10.4 0 0 0-14.4 0l1.1 1.2z"/>
+      </svg>
+      <div class="flex items-center">
+        <div class="bg-black text-white text-[10px] font-bold px-1.5 py-[1px] rounded-[5px] leading-tight tracking-tighter">
+          99
+        </div>
+        <div class="w-[1.5px] h-[4px] bg-black/40 rounded-r-sm ml-[1px]"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main id="main-content" class="flex-1 pb-28 px-4 pt-1 overflow-y-auto no-scrollbar"></main>
+
+  <!-- Floating Glass Bottom Tab Bar -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-28px)] max-w-[402px] z-40">
+    <div class="ios-tab-bar rounded-full p-1.5 flex items-center justify-between">
+      <button onclick="switchTab('live')" id="tab-btn-live" class="tab-item flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-all duration-200">
+        <svg class="w-[22px] h-[22px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="2"/>
+          <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+        </svg>
+        <span class="text-[10px] font-semibold tracking-tight">Live TV</span>
+      </button>
+
+      <button onclick="switchTab('vod')" id="tab-btn-vod" class="tab-item flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-all duration-200">
+        <svg class="w-[22px] h-[22px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="12" rx="2.5"/>
+          <path d="M8 20h8"/>
+          <path d="M12 16v4"/>
+        </svg>
+        <span class="text-[10px] font-semibold tracking-tight">VOD</span>
+      </button>
+
+      <button onclick="switchTab('search')" id="tab-btn-search" class="tab-item flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-all duration-200">
+        <svg class="w-[22px] h-[22px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+        </svg>
+        <span class="text-[10px] font-semibold tracking-tight">Search</span>
+      </button>
+
+      <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-item flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-all duration-200">
+        <svg class="w-[22px] h-[22px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="text-[10px] font-semibold tracking-tight">Settings</span>
+      </button>
+    </div>
+    <div class="w-32 h-1 bg-black/80 rounded-full mx-auto mt-2"></div>
+  </nav>
+
+  <!-- Server Switcher Dropdown Modal -->
+  <div id="server-dropdown-backdrop" onclick="closeServerDropdown()" class="hidden fixed inset-0 z-50 bg-black/20 backdrop-blur-[2px] animate-fade-in">
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] mx-auto px-4 pt-14">
+      <div class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-black/5 overflow-hidden">
+        <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Active IPTV Sources</span>
+          <button onclick="closeServerDropdown(); openServersManager();" class="text-xs font-semibold text-[#007AFF]">Manage</button>
+        </div>
+        <div id="server-dropdown-list" class="divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
+        <button onclick="closeServerDropdown(); openServersManager();" class="w-full px-4 py-3 text-left text-[15px] font-medium text-[#007AFF] flex items-center justify-between hover:bg-gray-50">
+          <span>Add Xtream Codes or M3U...</span>
+          <span class="text-lg">+</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- General Slide-Over Sheet Modal -->
+  <div id="sheet-modal" class="hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/30 backdrop-blur-[3px] animate-fade-in" onclick="closeSheet()">
+    <div id="sheet-container" onclick="event.stopPropagation()" class="w-full max-w-[430px] mx-auto bg-[#F6F6F4] rounded-t-[28px] max-h-[90vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
+      <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 shrink-0"></div>
+      <div id="sheet-header" class="px-5 pb-3 flex items-center justify-between border-b border-black/5 shrink-0">
+        <h3 id="sheet-title" class="text-[18px] font-bold text-black truncate pr-2">Details</h3>
+        <button onclick="closeSheet()" class="w-8 h-8 rounded-full bg-gray-200/80 flex items-center justify-center text-gray-600 font-bold text-sm shrink-0">✕</button>
+      </div>
+      <div id="sheet-body" class="p-4 overflow-y-auto no-scrollbar flex-1 pb-10"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Video Player Overlay (Dual Native Safari HLS + HLS.js + Proxy Toggle) -->
+  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between animate-fade-in">
+    <div class="w-full max-w-[430px] mx-auto h-full flex flex-col justify-between">
+      <!-- Top Bar -->
+      <div class="p-4 pt-6 flex items-center justify-between text-white bg-gradient-to-b from-black/85 to-transparent">
+        <button onclick="closePlayer()" class="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div class="text-center px-3 flex-1 truncate">
+          <div id="player-badge" class="inline-flex items-center space-x-1.5 bg-red-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider mb-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+            <span>LIVE</span>
+          </div>
+          <h4 id="player-title" class="text-sm font-bold truncate">FR - BEIN SPORTS 1</h4>
+          <p id="player-subtitle" class="text-[11px] text-white/70 truncate">Eyüpspor / Galatasaray</p>
+        </div>
+        <div class="px-2 py-1 rounded-md bg-white/15 text-[10px] font-bold tracking-wider">4K HDR</div>
+      </div>
+
+      <!-- Video Viewport -->
+      <div class="relative w-full aspect-video bg-neutral-950 flex items-center justify-center">
+        <video id="riveo-video" class="w-full h-full object-contain" playsinline webkit-playsinline controls autoplay></video>
+        
+        <!-- Connecting Spinner -->
+        <div id="player-loader" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-white px-4 text-center">
+          <div class="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mb-2"></div>
+          <span id="player-loader-text" class="text-xs text-white/85">Connecting to stream...</span>
+        </div>
+
+        <!-- Graceful Error Recovery Overlay -->
+        <div id="player-error" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/85 text-white p-5 text-center">
+          <div class="text-sm font-bold text-red-400 mb-1">Stream Playback Interrupted</div>
+          <p id="player-error-msg" class="text-xs text-white/70 mb-4 max-w-xs">Browser blocked HTTP stream or CORS policy triggered. Try switching Proxy mode below.</p>
+          <div class="flex items-center space-x-2">
+            <button onclick="retryWithToggledProxy()" class="px-3.5 py-2 rounded-xl bg-[#007AFF] text-white text-xs font-bold">
+              Switch Direct / Proxy &amp; Retry
+            </button>
+            <button onclick="reloadCurrentStream()" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-semibold">
+              ↻ Retry
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Controls & Stream Diagnostics -->
+      <div class="p-5 pb-10 text-white bg-gradient-to-t from-black/95 to-transparent space-y-3.5">
+        <div class="flex items-center justify-between text-xs text-white/75 bg-white/10 rounded-2xl p-3.5 backdrop-blur-md">
+          <div class="min-w-0 pr-2">
+            <div class="text-[11px] text-white/50">Active Source &amp; Route</div>
+            <div id="player-source-label" class="font-semibold text-white truncate">Koko • Direct HLS</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] text-white/50">Engine</div>
+            <div id="player-engine-label" class="font-semibold text-emerald-400">Native / HLS.js</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center text-xs font-semibold">
+          <button onclick="retryWithToggledProxy()" id="player-proxy-btn" class="py-2.5 rounded-xl bg-white/10 active:bg-white/20">⇄ Toggle Proxy</button>
+          <button onclick="togglePiP()" class="py-2.5 rounded-xl bg-white/10 active:bg-white/20">⧉ PiP</button>
+          <button onclick="closePlayer()" class="py-2.5 rounded-xl bg-white/20 active:bg-white/30">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-[60] bg-black/85 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg backdrop-blur-md text-center max-w-[360px]"></div>
+</div>
+
+<script>
+  // ============================================================================
+  // 1. INDEXEDDB STORAGE ENGINE (HANDLES LARGE XTREAM/M3U CATALOGS SMOOTHLY)
+  // ============================================================================
+  const DB_NAME = 'RiveoIPTV_DB_v1';
+  const DB_STORE = 'catalogs';
+
+  function openRiveoDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE, { keyPath: 'serverId' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCatalogToIDB(serverId, catalogData) {
+    try {
+      const db = await openRiveoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put({ serverId, updatedAt: Date.now(), ...catalogData });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      console.warn('IndexedDB save warning:', e);
+    }
+  }
+
+  async function loadCatalogFromIDB(serverId) {
+    try {
+      const db = await openRiveoDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(serverId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function deleteCatalogFromIDB(serverId) {
+    try {
+      const db = await openRiveoDB();
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).delete(serverId);
+    } catch (e) {}
+  }
+
+  // ============================================================================
+  // 2. DEMO CATALOG (MATCHING SCREENSHOTS 100% WHEN NO REAL SERVER IS LOADED)
+  // ============================================================================
+  const DEFAULT_STREAMS = {
+    sports1: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    sports2: "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+    vod1: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    vod2: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+  };
+
+  const DEMO_CATALOG = {
+    isDemo: true,
+    tvGuide: [
+      { id: 'ch-1', channel: 'FR - BEIN SPORTS 1', program: 'Eyüpspor / Galatasaray', time: '06:00 - 08:00', badgeBg: '#5C4B7D', badgeNumber: '1', categoryId: 'cat-1', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-2', channel: 'FR - BEIN SPORTS 1 HEVC', program: 'Eyüpspor / Galatasaray', time: '06:00 - 08:00', badgeBg: '#5C4B7D', badgeNumber: '1', categoryId: 'cat-1', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-3', channel: 'FR - BEIN SPORTS 1', program: 'Eyüpspor / Galatasaray', time: '06:00 - 08:00', badgeBg: '#5C4B7D', badgeNumber: '1', categoryId: 'cat-1', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-4', channel: 'FR - BEIN SPORTS 2', program: 'Gil Vicente / Sporting Club Portugal', time: '06:00 - 08:00', badgeBg: '#23274D', badgeNumber: '2', categoryId: 'cat-1', streamUrl: DEFAULT_STREAMS.sports2 }
+    ],
+    liveCategories: [
+      { id: 'cat-1', name: 'EU | FR | SPORTS' },
+      { id: 'cat-2', name: 'EU | FR | CANAL+ SPORTS' },
+      { id: 'cat-3', name: 'EU | FR | DISNEY+ PPV' },
+      { id: 'cat-4', name: 'EU | FR | PRIME PPV' },
+      { id: 'cat-5', name: 'EU | FR | MAX PPV' },
+      { id: 'cat-6', name: 'EU | FR | ENFANTS' },
+      { id: 'cat-7', name: 'EU | FR | CINÉMA' },
+      { id: 'cat-8', name: 'EU | FR | NEWS' },
+      { id: 'cat-9', name: 'EU | FR | GÉNÉRAL' },
+      { id: 'cat-10', name: 'EU | FR | 24/7' },
+      { id: 'cat-11', name: 'EU | FR | UFC' }
+    ],
+    liveStreams: [
+      { id: 'ch-1', name: 'FR - BEIN SPORTS 1', categoryId: 'cat-1', program: 'Eyüpspor / Galatasaray', time: '06:00 - 08:00', badgeBg: '#5C4B7D', badgeNumber: '1', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-2', name: 'FR - BEIN SPORTS 1 HEVC', categoryId: 'cat-1', program: 'Eyüpspor / Galatasaray', time: '06:00 - 08:00', badgeBg: '#5C4B7D', badgeNumber: '1', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-4', name: 'FR - BEIN SPORTS 2', categoryId: 'cat-1', program: 'Gil Vicente / Sporting Club Portugal', time: '06:00 - 08:00', badgeBg: '#23274D', badgeNumber: '2', streamUrl: DEFAULT_STREAMS.sports2 },
+      { id: 'ch-5', name: 'FR - CANAL+ FOOT UHD', categoryId: 'cat-2', program: 'Premier League Matchday', time: '06:30 - 08:30', badgeBg: '#1C1C1E', badgeNumber: 'C+', streamUrl: DEFAULT_STREAMS.sports1 },
+      { id: 'ch-6', name: 'FR - UFC FIGHT PASS 4K', categoryId: 'cat-11', program: 'UFC Main Card Live', time: '05:00 - 09:00', badgeBg: '#8B1E24', badgeNumber: 'UFC', streamUrl: DEFAULT_STREAMS.sports2 }
+    ],
+    continueWatching: [
+      { id: 'mov-1', title: 'ES - Ballistic', year: '2026', progress: 64, posterStyle: 'ballistic', synopsis: 'An elite tactical operative races against time across snowbound borderlands to intercept a rogue syndicate.', streamUrl: DEFAULT_STREAMS.vod1 },
+      { id: 'mov-2', title: 'FR - My Crazy Feminist Girlfriend', year: '2025', progress: 32, posterStyle: 'feminist', synopsis: 'A sharp romantic comedy following an unlikely couple navigating modern ideals, family expectations, and hilarious chaos.', streamUrl: DEFAULT_STREAMS.vod2 }
+    ],
+    movies: [
+      { id: 'mov-1', title: 'ES - Ballistic', year: '2026', categoryId: 'mc-1', posterStyle: 'ballistic', synopsis: 'An elite tactical operative races against time across snowbound borderlands to intercept a rogue syndicate.', streamUrl: DEFAULT_STREAMS.vod1 },
+      { id: 'mov-2', title: 'FR - My Crazy Feminist Girlfriend', year: '2025', categoryId: 'mc-2', posterStyle: 'feminist', synopsis: 'A sharp romantic comedy following an unlikely couple navigating modern ideals, family expectations, and hilarious chaos.', streamUrl: DEFAULT_STREAMS.vod2 },
+      { id: 'mov-3', title: 'FR - Madden', year: '2026', categoryId: 'mc-1', posterStyle: 'madden', synopsis: 'Inspired by a true story: the larger-than-life journey of football icon John Madden from the sidelines to broadcasting legend.', streamUrl: DEFAULT_STREAMS.vod1 },
+      { id: 'mov-4', title: 'FR - Vicentina Demande Pardon', year: '2025', categoryId: 'mc-2', posterStyle: 'vicentina', synopsis: 'A quiet, deeply moving portrait of resilience and forgiveness set against a misty hillside horizon.', streamUrl: DEFAULT_STREAMS.vod2 },
+      { id: 'mov-5', title: 'FR - The Mosquito Bowl', year: '2025', categoryId: 'mc-1', posterStyle: 'mosquito', synopsis: 'Before shipping out to Okinawa, four college football stars play one unforgettable game in the Pacific.', streamUrl: DEFAULT_STREAMS.vod1 },
+      { id: 'mov-6', title: 'FR - Warrior', year: '2025', categoryId: 'mc-1', posterStyle: 'warrior', synopsis: 'Two estranged brothers enter an international mixed martial arts tournament that forces them to confront their past.', streamUrl: DEFAULT_STREAMS.vod2 }
+    ],
+    movieCategories: [
+      { id: 'mc-1', title: 'VOD | FR - Action & Aventure', count: '6,694', color: '#4B56D2' },
+      { id: 'mc-2', title: 'VOD | FR - Comédie & Drame', count: '996', color: '#5856D6' },
+      { id: 'mc-3', title: 'VOD | FR - Thriller & Crime', count: '1,420', color: '#6E56CF' },
+      { id: 'mc-4', title: 'VOD | EN - 4K UHD HDR', count: '842', color: '#52B755' },
+      { id: 'mc-5', title: 'VOD | FR - Animation', count: '518', color: '#45A5B5' },
+      { id: 'mc-6', title: 'VOD | AR - أفلام عربية', count: '730', color: '#3B82F6' }
+    ],
+    series: [
+      { id: 'tv-1', title: 'EN - YOLANTHE', year: '2025', categoryId: 'tc-1', posterStyle: 'yolanthe', synopsis: 'An intimate look behind the glamour into family, reinvention, and life under the spotlight.', streamUrl: DEFAULT_STREAMS.vod1 },
+      { id: 'tv-2', title: "EN - It's Florida, Man.", year: '2025', categoryId: 'tc-2', posterStyle: 'florida', synopsis: 'Wild, unbelievable true tales from the Sunshine State brought to life by a rotating cast of comedians.', streamUrl: DEFAULT_STREAMS.vod2 },
+      { id: 'tv-3', title: 'EN - LOVE ARGENTINA', year: '2025', categoryId: 'tc-2', posterStyle: 'argentina', synopsis: 'Singles from across Buenos Aires test their chemistry in a high-stakes romance experiment.', streamUrl: DEFAULT_STREAMS.vod1 }
+    ],
+    tvCategories: [
+      { id: 'tc-1', title: 'SRS | FR - Nouveautés', count: '171', color: '#6BBF59' },
+      { id: 'tc-2', title: 'SRS | EN - Netflix Series', count: '1,549', color: '#39B57A' },
+      { id: 'tc-3', title: 'SRS | FR - Séries Françaises', count: '778', color: '#8E44AD' },
+      { id: 'tc-4', title: 'SRS | EN - Prime Video', count: '886', color: '#A3A342' },
+      { id: 'tc-5', title: 'SRS | EN - Apple TV+', count: '386', color: '#4A77B5' },
+      { id: 'tc-6', title: 'SRS | EN - HBO & Max', count: '901', color: '#8E44AD' },
+      { id: 'tc-7', title: 'SRS | FR - Animation', count: '399', color: '#C85A9B' },
+      { id: 'tc-8', title: 'SRS | EN - Documentaires', count: '625', color: '#39B57A' },
+      { id: 'tc-9', title: 'SRS | ES - Novelas & Series', count: '134', color: '#C2594B' },
+      { id: 'tc-10', title: 'SRS | AR - مسلسلات عربية', count: '315', color: '#58B947' },
+      { id: 'tc-11', title: 'SRS | EN - Complete Packs', count: '1,749', color: '#B39B4C' },
+      { id: 'tc-12', title: 'SRS | FR - Télé-Réalité', count: '134', color: '#48B86B' }
+    ]
+  };
+
+  // ============================================================================
+  // 3. APPLICATION STATE & PERSISTENCE
+  // ============================================================================
+  let appState = {
+    activeTab: 'live',
+    vodSegment: 'movies',
+    activeServerId: 'srv-koko',
+    servers: [
+      {
+        id: 'srv-koko',
+        name: 'Koko',
+        type: 'Xtream Codes',
+        url: 'http://koko-iptv.stream:8080',
+        username: 'user_9921',
+        password: '••••••',
+        useProxy: false,
+        status: 'Connected (Demo)',
+        isDemo: true
+      }
+    ],
+    settings: {
+      useProxyGlobal: true,
+      proxyEndpoint: '/api/proxy?url=',
+      liveFormat: 'm3u8',
+      hwAccel: true,
+      autoPlayNext: true,
+      hdrToneMapping: true,
+      iCloudSync: true,
+      liveNotifications: false,
+      pinCode: ''
+    },
+    watchHistory: [],
+    downloadedIds: ['mov-1']
+  };
+
+  let activeCatalog = { ...DEMO_CATALOG };
+
+  try {
+    const saved = localStorage.getItem('riveo_state_v2');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.servers && parsed.servers.length) appState.servers = parsed.servers;
+      if (parsed.activeServerId) appState.activeServerId = parsed.activeServerId;
+      if (parsed.settings) appState.settings = { ...appState.settings, ...parsed.settings };
+      if (parsed.watchHistory) appState.watchHistory = parsed.watchHistory;
+      if (parsed.downloadedIds) appState.downloadedIds = parsed.downloadedIds;
+    }
+  } catch (e) {}
+
+  function saveAppState() {
+    try {
+      localStorage.setItem('riveo_state_v2', JSON.stringify({
+        servers: appState.servers,
+        activeServerId: appState.activeServerId,
+        settings: appState.settings,
+        watchHistory: appState.watchHistory,
+        downloadedIds: appState.downloadedIds
+      }));
+    } catch (e) {}
+  }
+
+  function getActiveServer() {
+    return appState.servers.find(s => s.id === appState.activeServerId) || appState.servers[0];
+  }
+
+  // ============================================================================
+  // 4. URL PROXY RESOLVER (HANDLES HTTPS -> HTTP MIXED CONTENT ON VERCEL)
+  // ============================================================================
+  function resolveStreamOrApiUrl(rawUrl, forceProxy = null) {
+    if (!rawUrl) return '';
+    const srv = getActiveServer();
+    const shouldProxy = forceProxy !== null
+      ? forceProxy
+      : (srv?.useProxy || (appState.settings.useProxyGlobal && window.location.protocol === 'https:' && rawUrl.startsWith('http://')));
+
+    if (shouldProxy && !rawUrl.startsWith(appState.settings.proxyEndpoint)) {
+      return `${appState.settings.proxyEndpoint}${encodeURIComponent(rawUrl)}`;
+    }
+    return rawUrl;
+  }
+
+  async function fetchWithAutoProxy(rawUrl) {
+    // 1. Try direct fetch first if same protocol or CORS allowed
+    if (!(window.location.protocol === 'https:' && rawUrl.startsWith('http://'))) {
+      try {
+        const res = await fetch(rawUrl);
+        if (res.ok) return res;
+      } catch (e) {}
+    }
+    // 2. Fallback to /api/proxy?url=...
+    const proxied = `${appState.settings.proxyEndpoint}${encodeURIComponent(rawUrl)}`;
+    const proxyRes = await fetch(proxied);
+    if (!proxyRes.ok) {
+      throw new Error(`Proxy HTTP ${proxyRes.status}: Ensure /api/proxy.js is deployed on Vercel.`);
+    }
+    return proxyRes;
+  }
+
+  // ============================================================================
+  // 5. REAL XTREAM CODES API & M3U PARSER ENGINE
+  // ============================================================================
+  const CATEGORY_COLORS = ['#4B56D2', '#5856D6', '#6BBF59', '#39B57A', '#8E44AD', '#A3A342', '#4A77B5', '#C85A9B', '#C2594B', '#52B755'];
+
+  async function syncXtreamServer(server, onProgress = () => {}) {
+    const baseUrl = server.url.replace(/\/+$/, '');
+    const apiBase = `${baseUrl}/player_api.php?username=${encodeURIComponent(server.username)}&password=${encodeURIComponent(server.password)}`;
+
+    onProgress('Authenticating Xtream account...');
+    const authRes = await fetchWithAutoProxy(apiBase);
+    const authData = await authRes.json();
+    if (!authData || !authData.user_info || authData.user_info.auth === 0) {
+      throw new Error('Invalid Xtream username or password');
+    }
+
+    onProgress('Fetching Live, VOD & Series categories...');
+    const [liveCatRes, vodCatRes, serCatRes] = await Promise.all([
+      fetchWithAutoProxy(`${apiBase}&action=get_live_categories`),
+      fetchWithAutoProxy(`${apiBase}&action=get_vod_categories`),
+      fetchWithAutoProxy(`${apiBase}&action=get_series_categories`)
+    ]);
+
+    const liveCatsRaw = await liveCatRes.json();
+    const vodCatsRaw = await vodCatRes.json();
+    const serCatsRaw = await serCatRes.json();
+
+    onProgress('Downloading channels & media library...');
+    const [liveStrRes, vodStrRes, serStrRes] = await Promise.all([
+      fetchWithAutoProxy(`${apiBase}&action=get_live_streams`),
+      fetchWithAutoProxy(`${apiBase}&action=get_vod_streams`),
+      fetchWithAutoProxy(`${apiBase}&action=get_series`)
+    ]);
+
+    const liveStreamsRaw = await liveStrRes.json();
+    const vodStreamsRaw = await vodStrRes.json();
+    const seriesRaw = await serStrRes.json();
+
+    const ext = appState.settings.liveFormat || 'm3u8';
+
+    const liveStreams = (Array.isArray(liveStreamsRaw) ? liveStreamsRaw : []).map((ch, idx) => ({
+      id: `live-${ch.stream_id}`,
+      streamId: ch.stream_id,
+      name: ch.name || `Channel ${idx + 1}`,
+      categoryId: String(ch.category_id || 'uncat'),
+      logo: ch.stream_icon || '',
+      program: 'Live Broadcast',
+      time: 'LIVE',
+      badgeBg: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+      badgeNumber: String(ch.num || idx + 1),
+      streamUrl: `${baseUrl}/live/${encodeURIComponent(server.username)}/${encodeURIComponent(server.password)}/${ch.stream_id}.${ext}`
+    }));
+
+    // Fetch short EPG for top 4 channels in TV Guide
+    const top4 = liveStreams.slice(0, 4);
+    onProgress('Syncing live EPG TV Guide...');
+    await Promise.all(top4.map(async (ch) => {
+      try {
+        const epgRes = await fetchWithAutoProxy(`${apiBase}&action=get_short_epg&stream_id=${ch.streamId}&limit=1`);
+        const epgJson = await epgRes.json();
+        if (epgJson && epgJson.epg_listings && epgJson.epg_listings.length > 0) {
+          const entry = epgJson.epg_listings[0];
+          ch.program = decodeBase64Safe(entry.title) || 'Live Program';
+          if (entry.start && entry.end) {
+            ch.time = `${entry.start.slice(11, 16)} - ${entry.end.slice(11, 16)}`;
+          }
+        }
+      } catch (e) {}
+    }));
+
+    const liveCategories = (Array.isArray(liveCatsRaw) ? liveCatsRaw : []).map(c => ({
+      id: String(c.category_id),
+      name: c.category_name
+    }));
+
+    const movies = (Array.isArray(vodStreamsRaw) ? vodStreamsRaw : []).map((m, idx) => ({
+      id: `vod-${m.stream_id}`,
+      title: m.name || `Movie ${idx + 1}`,
+      year: m.added ? new Date(Number(m.added) * 1000).getFullYear().toString() : '2025',
+      categoryId: String(m.category_id || 'uncat'),
+      posterUrl: m.stream_icon || '',
+      posterStyle: 'ballistic',
+      synopsis: m.plot || 'Available in 4K UHD & Original Audio.',
+      streamUrl: `${baseUrl}/movie/${encodeURIComponent(server.username)}/${encodeURIComponent(server.password)}/${m.stream_id}.${m.container_extension || 'mp4'}`
+    }));
+
+    const movieCountMap = {};
+    movies.forEach(m => { movieCountMap[m.categoryId] = (movieCountMap[m.categoryId] || 0) + 1; });
+
+    const movieCategories = (Array.isArray(vodCatsRaw) ? vodCatsRaw : []).map((c, idx) => ({
+      id: String(c.category_id),
+      title: c.category_name,
+      count: (movieCountMap[String(c.category_id)] || 0).toLocaleString(),
+      color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+    }));
+
+    const series = (Array.isArray(seriesRaw) ? seriesRaw : []).map((s, idx) => ({
+      id: `ser-${s.series_id}`,
+      seriesId: s.series_id,
+      title: s.name || `Series ${idx + 1}`,
+      year: s.releaseDate ? s.releaseDate.slice(0, 4) : '2025',
+      categoryId: String(s.category_id || 'uncat'),
+      posterUrl: s.cover || '',
+      posterStyle: 'yolanthe',
+      synopsis: s.plot || 'Full season episodes available on demand.',
+      apiBase
+    }));
+
+    const seriesCountMap = {};
+    series.forEach(s => { seriesCountMap[s.categoryId] = (seriesCountMap[s.categoryId] || 0) + 1; });
+
+    const tvCategories = (Array.isArray(serCatsRaw) ? serCatsRaw : []).map((c, idx) => ({
+      id: String(c.category_id),
+      title: c.category_name,
+      count: (seriesCountMap[String(c.category_id)] || 0).toLocaleString(),
+      color: CATEGORY_COLORS[(idx + 2) % CATEGORY_COLORS.length]
+    }));
+
+    const catalog = {
+      isDemo: false,
+      tvGuide: top4.map(ch => ({ ...ch, channel: ch.name })),
+      liveCategories,
+      liveStreams,
+      continueWatching: [],
+      movies,
+      movieCategories,
+      series,
+      tvCategories
+    };
+
+    await saveCatalogToIDB(server.id, catalog);
+    return catalog;
+  }
+
+  async function syncM3UServer(server, onProgress = () => {}) {
+    onProgress('Downloading M3U playlist...');
+    const res = await fetchWithAutoProxy(server.url);
+    const text = await res.text();
+    const lines = text.split(/\r?\n/);
+
+    const liveStreams = [];
+    const movies = [];
+    const liveCatSet = new Set();
+    const vodCatSet = new Set();
+
+    let currentMeta = null;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (line.startsWith('#EXTINF:')) {
+        const nameMatch = line.split(',').pop().trim();
+        const groupMatch = line.match(/group-title="([^"]*)"/i);
+        const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+        currentMeta = {
+          name: nameMatch || 'Stream',
+          group: (groupMatch && groupMatch[1]) ? groupMatch[1] : 'General',
+          logo: (logoMatch && logoMatch[1]) ? logoMatch[1] : ''
+        };
+      } else if (!line.startsWith('#') && currentMeta) {
+        const isVod = /\.(mp4|mkv|avi)$/i.test(line) || /movie|vod|film/i.test(currentMeta.group);
+        if (isVod) {
+          vodCatSet.add(currentMeta.group);
+          movies.push({
+            id: `m3u-v-${movies.length}`,
+            title: currentMeta.name,
+            year: '2025',
+            categoryId: currentMeta.group,
+            posterUrl: currentMeta.logo,
+            posterStyle: 'madden',
+            synopsis: `Group: ${currentMeta.group}`,
+            streamUrl: line
+          });
+        } else {
+          liveCatSet.add(currentMeta.group);
+          liveStreams.push({
+            id: `m3u-l-${liveStreams.length}`,
+            name: currentMeta.name,
+            categoryId: currentMeta.group,
+            logo: currentMeta.logo,
+            program: currentMeta.group,
+            time: 'LIVE',
+            badgeBg: CATEGORY_COLORS[liveStreams.length % CATEGORY_COLORS.length],
+            badgeNumber: String(liveStreams.length + 1),
+            streamUrl: line
+          });
+        }
+        currentMeta = null;
+      }
+    }
+
+    const liveCategories = Array.from(liveCatSet).map(g => ({ id: g, name: g }));
+    const movieCategories = Array.from(vodCatSet).map((g, idx) => ({
+      id: g,
+      title: g,
+      count: movies.filter(m => m.categoryId === g).length.toLocaleString(),
+      color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+    }));
+
+    const catalog = {
+      isDemo: false,
+      tvGuide: liveStreams.slice(0, 4).map(c => ({ ...c, channel: c.name })),
+      liveCategories,
+      liveStreams,
+      continueWatching: [],
+      movies,
+      movieCategories,
+      series: [],
+      tvCategories: []
+    };
+
+    await saveCatalogToIDB(server.id, catalog);
+    return catalog;
+  }
+
+  function decodeBase64Safe(str) {
+    if (!str) return '';
+    try {
+      return decodeURIComponent(escape(window.atob(str)));
+    } catch (e) {
+      return str;
+    }
+  }
+
+  // ============================================================================
+  // 6. ARTWORK & LOGO RENDERERS (WITH REAL POSTER FALLBACK TO CUSTOM SVG)
+  // ============================================================================
+  function getChannelBadgeHTML(item) {
+    if (item.logo) {
+      return `
+        <div class="w-[104px] h-[64px] rounded-[13px] flex items-center justify-center shrink-0 overflow-hidden p-2" style="background-color: ${item.badgeBg || '#23274D'};">
+          <img src="${item.logo}" alt="${item.channel || item.name}" class="max-w-full max-h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div style="display:none;" class="items-center justify-center text-white font-extrabold text-xs text-center leading-tight px-1">${(item.channel || item.name).slice(0, 12)}</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="w-[104px] h-[64px] rounded-[13px] flex items-center justify-center shrink-0 select-none" style="background-color: ${item.badgeBg || '#5C4B7D'};">
+        <div class="flex items-center space-x-1">
+          <span class="bg-white/90 text-[#1D1B2B] font-extrabold text-[10px] px-1.5 py-[1px] rounded-[3px] tracking-tight">beIN</span>
+          <span class="text-white/90 font-bold text-[9px] tracking-wider">SPORTS</span>
+          <span class="bg-white/95 text-[#1D1B2B] font-black text-[10px] w-3.5 h-3.5 rounded-[2px] flex items-center justify-center">${item.badgeNumber || '1'}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function getPosterArtwork(item, progress = 0) {
+    const progressBar = progress > 0
+      ? `<div class="absolute bottom-0 left-0 right-0 h-1 bg-black/40"><div class="h-full bg-[#007AFF]" style="width:${progress}%"></div></div>`
+      : '';
+
+    if (item.posterUrl) {
+      return `
+        <div class="relative w-full aspect-[2/2.9] rounded-[14px] overflow-hidden bg-gray-200 shadow-sm">
+          <img src="${item.posterUrl}" alt="${item.title}" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <div style="display:none;" class="w-full h-full">${getSVGArtwork(item.posterStyle || 'ballistic')}</div>
+          ${progressBar}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="relative w-full aspect-[2/2.9] rounded-[14px] overflow-hidden bg-gray-200 shadow-sm">
+        ${getSVGArtwork(item.posterStyle || 'ballistic')}
+        ${progressBar}
+      </div>
+    `;
+  }
+
+  function getSVGArtwork(style) {
+    const artworks = {
+      ballistic: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><defs><linearGradient id="g-bal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#608496"/><stop offset="55%" stop-color="#2D4A58"/><stop offset="100%" stop-color="#14232B"/></linearGradient></defs><rect width="200" height="290" fill="url(#g-bal)"/><circle cx="100" cy="95" r="36" fill="#D8B49C"/><path d="M62 82 Q100 45 138 82 L134 95 Q100 84 66 95 Z" fill="#6E736B"/><path d="M45 250 Q55 155 100 150 Q145 155 155 250 Z" fill="#32473E"/><text x="100" y="255" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="22" letter-spacing="1.5">BALÍSTICA</text></svg>`,
+      feminist: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><defs><linearGradient id="g-fem" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8FD3E8"/><stop offset="65%" stop-color="#D7EFF7"/><stop offset="100%" stop-color="#90B8C9"/></linearGradient></defs><rect width="200" height="290" fill="url(#g-fem)"/><circle cx="75" cy="82" r="28" fill="#EAC1A8"/><circle cx="128" cy="112" r="29" fill="#F1CBB5"/><text x="100" y="192" text-anchor="middle" fill="#E6E64C" stroke="#2D3748" stroke-width="0.6" font-family="Inter, sans-serif" font-weight="800" font-size="20">My Crazy</text><text x="100" y="214" text-anchor="middle" fill="#E6E64C" stroke="#2D3748" stroke-width="0.6" font-family="Inter, sans-serif" font-weight="800" font-size="20">Feminist</text><text x="100" y="236" text-anchor="middle" fill="#E6E64C" stroke="#2D3748" stroke-width="0.6" font-family="Inter, sans-serif" font-weight="800" font-size="20">Girlfriend</text></svg>`,
+      madden: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><rect width="200" height="290" fill="#2A4434"/><rect x="0" y="185" width="200" height="105" fill="#3B6E38"/><text x="100" y="175" text-anchor="middle" fill="#D4D8DC" stroke="#111" stroke-width="1" font-family="Inter, sans-serif" font-weight="900" font-size="34">MADDEN</text></svg>`,
+      vicentina: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><defs><linearGradient id="g-vic" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D9D1C0"/><stop offset="68%" stop-color="#E7DEC8"/><stop offset="70%" stop-color="#524B42"/><stop offset="100%" stop-color="#2E2924"/></linearGradient></defs><rect width="200" height="290" fill="url(#g-vic)"/><text x="100" y="65" text-anchor="middle" fill="#5A5247" font-family="Georgia, serif" font-size="12">VICENTINA</text><text x="100" y="81" text-anchor="middle" fill="#5A5247" font-family="Georgia, serif" font-size="11">DEMANDE PARDON</text></svg>`,
+      mosquito: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><rect width="200" height="290" fill="#4E5B45"/><text x="142" y="54" text-anchor="middle" fill="#E5E9DF" font-family="Georgia, serif" font-size="11">THE</text><text x="142" y="68" text-anchor="middle" fill="#E5E9DF" font-family="Georgia, serif" font-size="12">MOSQUITO</text><text x="142" y="82" text-anchor="middle" fill="#E5E9DF" font-family="Georgia, serif" font-size="12">BOWL</text></svg>`,
+      warrior: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><rect width="200" height="290" fill="#9E6E3B"/><text x="135" y="110" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="24">WAR</text></svg>`,
+      yolanthe: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><defs><linearGradient id="g-yol" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5C2D1E"/><stop offset="50%" stop-color="#A85A3B"/><stop offset="100%" stop-color="#3E1B14"/></linearGradient></defs><rect width="200" height="290" fill="url(#g-yol)"/><text x="100" y="232" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-weight="700" font-size="22">YOLANTHE</text></svg>`,
+      florida: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><rect width="200" height="290" fill="#D5D2CA"/><text x="100" y="225" text-anchor="middle" fill="#FFFFFF" stroke="#5A554C" stroke-width="0.6" font-family="Georgia, serif" font-weight="700" font-size="22">It's Florida,</text><text x="100" y="250" text-anchor="middle" fill="#FFFFFF" stroke="#5A554C" stroke-width="0.6" font-family="Georgia, serif" font-weight="700" font-size="24">Man.</text></svg>`,
+      argentina: `<svg viewBox="0 0 200 290" class="w-full h-full object-cover"><rect width="200" height="290" fill="#7D241C"/><text x="100" y="238" text-anchor="middle" fill="#F5E6D3" font-family="Inter, sans-serif" font-weight="800" font-size="22">LOVE</text><text x="100" y="260" text-anchor="middle" fill="#F5E6D3" font-family="Inter, sans-serif" font-weight="800" font-size="20">ARGENTINA</text></svg>`
+    };
+    return artworks[style] || artworks.ballistic;
+  }
+
+  // ============================================================================
+  // 7. TOP HEADER & MAIN SCREENS (100% MATCHING SCREENSHOTS WITHOUT PRO BANNER)
+  // ============================================================================
+  function renderTopBar(centerTitle) {
+    const activeSrv = getActiveServer();
+    return `
+      <div class="flex items-center justify-between py-2 mb-3">
+        <!-- Left Pill: ((p)) Koko v -->
+        <button onclick="openServerDropdown()" class="ios-glass-pill rounded-full px-3.5 py-2 flex items-center space-x-1.5 active:scale-95 transition-transform">
+          <svg class="w-4 h-4 text-black shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2"/>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+          </svg>
+          <span class="text-[15px] font-semibold text-black max-w-[85px] truncate">${activeSrv ? activeSrv.name : 'Koko'}</span>
+          <svg class="w-3.5 h-3.5 text-black/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <!-- Center Title -->
+        <h1 class="text-[19px] font-bold tracking-tight text-black">${centerTitle}</h1>
+
+        <!-- Right Pill Capsule: Search + More (...) -->
+        <div class="ios-glass-pill rounded-full px-3 py-2 flex items-center space-x-3">
+          <button onclick="switchTab('search')" class="text-black active:opacity-60" aria-label="Search">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+            </svg>
+          </button>
+          <button onclick="openQuickOptions()" class="text-black active:opacity-60" aria-label="More options">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="1.8"/>
+              <circle cx="12" cy="12" r="1.8"/>
+              <circle cx="19" cy="12" r="1.8"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLiveTVScreen() {
+    const guideItems = activeCatalog.tvGuide || [];
+    const categories = activeCatalog.liveCategories || [];
+
+    const guideHTML = guideItems.map(item => `
+      <div onclick="playStream('${escapeAttr(item.channel || item.name)}', '${escapeAttr(item.program)}', '${escapeAttr(item.streamUrl)}', true)" class="ios-card ios-card-press p-1.5 flex items-center space-x-3 cursor-pointer">
+        ${getChannelBadgeHTML(item)}
+        <div class="flex-1 min-w-0 pr-2 py-1">
+          <div class="flex items-center justify-between space-x-2">
+            <span class="text-[11px] font-semibold text-[#8E8E93] truncate uppercase">${item.channel || item.name}</span>
+            <span class="text-[11px] font-medium text-[#8E8E93] shrink-0">${item.time || 'LIVE'}</span>
+          </div>
+          <div class="text-[14px] font-bold text-black truncate mt-0.5">${item.program || 'Live Broadcast'}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const categoriesHTML = categories.map(cat => `
+      <button onclick="openLiveCategory('${escapeAttr(cat.id)}', '${escapeAttr(cat.name)}')" class="ios-card ios-card-press p-4 text-left h-[78px] flex flex-col justify-start">
+        <span class="text-[14px] font-extrabold text-black leading-snug tracking-tight uppercase line-clamp-2">${cat.name}</span>
+      </button>
+    `).join('');
+
+    return `
+      ${renderTopBar('Live TV')}
+
+      <!-- TV Guide -->
+      <section class="mb-6">
+        <div class="flex items-center justify-between mb-2.5 px-0.5">
+          <h2 class="text-[19px] font-bold tracking-tight text-black">TV Guide</h2>
+          <button onclick="openAllTVGuide()" class="text-[13px] font-medium text-[#767676] active:opacity-60">View all</button>
+        </div>
+        <div class="space-y-2.5">
+          ${guideHTML || '<div class="ios-card p-4 text-xs text-[#767676]">No live channels available in this source.</div>'}
+        </div>
+      </section>
+
+      <!-- Categories -->
+      <section>
+        <div class="flex items-center justify-between mb-2.5 px-0.5">
+          <h2 class="text-[19px] font-bold tracking-tight text-black">Categories</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${categoriesHTML}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderVODScreen() {
+    const isMovies = appState.vodSegment === 'movies';
+
+    const segmentedControl = `
+      <div class="bg-[#EBEBE8] p-1 rounded-full grid grid-cols-2 mb-5">
+        <button onclick="setVodSegment('movies')" class="py-1.5 text-[13px] font-semibold rounded-full transition-all ${isMovies ? 'bg-white text-black shadow-sm' : 'text-[#555555]'}">
+          Movies
+        </button>
+        <button onclick="setVodSegment('tv')" class="py-1.5 text-[13px] font-semibold rounded-full transition-all ${!isMovies ? 'bg-white text-black shadow-sm' : 'text-[#555555]'}">
+          TV Shows
+        </button>
+      </div>
+    `;
+
+    if (isMovies) {
+      const continueList = activeCatalog.isDemo
+        ? activeCatalog.continueWatching
+        : appState.watchHistory.filter(h => h.type === 'movie');
+
+      const continueSection = continueList.length > 0 ? `
+        <section class="mb-6">
+          <h2 class="text-[19px] font-bold tracking-tight text-black mb-2.5">Continue Watching</h2>
+          <div class="flex space-x-3 overflow-x-auto no-scrollbar pb-1">
+            ${continueList.map(m => `
+              <div onclick="openVodDetails('${escapeAttr(m.id)}', 'movie')" class="w-[116px] shrink-0 cursor-pointer active:scale-[0.98] transition-transform">
+                ${getPosterArtwork(m, m.progress || 45)}
+                <div class="mt-1.5 text-[13px] font-bold text-black leading-tight line-clamp-2">${m.title}</div>
+                <div class="text-[12px] font-medium text-[#767676] mt-0.5">${m.year || '2025'}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      const recentMovies = (activeCatalog.movies || []).slice(0, 15);
+      const recentHTML = recentMovies.map(m => `
+        <div onclick="openVodDetails('${escapeAttr(m.id)}', 'movie')" class="w-[116px] shrink-0 cursor-pointer active:scale-[0.98] transition-transform">
+          ${getPosterArtwork(m)}
+          <div class="mt-1.5 text-[13px] font-bold text-black truncate">${m.title}</div>
+        </div>
+      `).join('');
+
+      const movieCatHTML = (activeCatalog.movieCategories || []).map(cat => `
+        <button onclick="openVodCategory('${escapeAttr(cat.id)}', '${escapeAttr(cat.title)}', '${escapeAttr(cat.count)}', 'movie')" class="ios-card ios-card-press p-3 flex items-center justify-between text-left">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0 text-white" style="background-color: ${cat.color};">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <line x1="7" y1="4" x2="7" y2="20"/>
+                <line x1="17" y1="4" x2="17" y2="20"/>
+                <line x1="2" y1="9" x2="7" y2="9"/>
+                <line x1="2" y1="15" x2="7" y2="15"/>
+                <line x1="17" y1="9" x2="22" y2="9"/>
+                <line x1="17" y1="15" x2="22" y2="15"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[14px] font-bold text-black truncate">${cat.title}</div>
+              <div class="text-[12px] font-medium text-[#8E8E93]">${cat.count}</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-[#C7C7CC] shrink-0 ml-1" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      `).join('');
+
+      return `
+        ${renderTopBar('VOD')}
+        ${segmentedControl}
+        ${continueSection}
+
+        <!-- Recently Added -->
+        <section class="mb-6">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-[19px] font-bold tracking-tight text-black">Recently Added</h2>
+            <button onclick="openVodCategory('ALL', 'Recently Added Movies', '${(activeCatalog.movies || []).length}', 'movie')" class="text-[13px] font-medium text-[#767676]">View All</button>
+          </div>
+          <div class="flex space-x-3 overflow-x-auto no-scrollbar pb-1">
+            ${recentHTML}
+          </div>
+        </section>
+
+        <!-- Movie Categories -->
+        <section>
+          <h2 class="text-[19px] font-bold tracking-tight text-black mb-2.5">Movie Categories</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${movieCatHTML}
+          </div>
+        </section>
+      `;
+    } else {
+      const recentShows = (activeCatalog.series || []).slice(0, 15);
+      const recentShowsHTML = recentShows.map(s => `
+        <div onclick="openVodDetails('${escapeAttr(s.id)}', 'tv')" class="w-[116px] shrink-0 cursor-pointer active:scale-[0.98] transition-transform">
+          ${getPosterArtwork(s)}
+          <div class="mt-1.5 text-[13px] font-bold text-black truncate">${s.title}</div>
+        </div>
+      `).join('');
+
+      const tvCatHTML = (activeCatalog.tvCategories || []).map(cat => `
+        <button onclick="openVodCategory('${escapeAttr(cat.id)}', '${escapeAttr(cat.title)}', '${escapeAttr(cat.count)}', 'tv')" class="ios-card ios-card-press p-3 flex items-center justify-between text-left">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0 text-white" style="background-color: ${cat.color};">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <line x1="7" y1="4" x2="7" y2="20"/>
+                <line x1="17" y1="4" x2="17" y2="20"/>
+                <line x1="2" y1="9" x2="7" y2="9"/>
+                <line x1="2" y1="15" x2="7" y2="15"/>
+                <line x1="17" y1="9" x2="22" y2="9"/>
+                <line x1="17" y1="15" x2="22" y2="15"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[14px] font-bold text-black truncate">${cat.title}</div>
+              <div class="text-[12px] font-medium text-[#8E8E93]">${cat.count}</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-[#C7C7CC] shrink-0 ml-1" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      `).join('');
+
+      return `
+        ${renderTopBar('VOD')}
+        ${segmentedControl}
+
+        <!-- Recently Updated -->
+        <section class="mb-6">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-[19px] font-bold tracking-tight text-black">Recently Updated</h2>
+            <button onclick="openVodCategory('ALL', 'Recently Updated Series', '${(activeCatalog.series || []).length}', 'tv')" class="text-[13px] font-medium text-[#767676]">View All</button>
+          </div>
+          <div class="flex space-x-3 overflow-x-auto no-scrollbar pb-1">
+            ${recentShowsHTML}
+          </div>
+        </section>
+
+        <!-- TV Categories -->
+        <section>
+          <h2 class="text-[19px] font-bold tracking-tight text-black mb-2.5">TV Categories</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${tvCatHTML}
+          </div>
+        </section>
+      `;
+    }
+  }
+
+  function renderSearchScreen() {
+    return `
+      <div class="pt-2 pb-3 text-center">
+        <h1 class="text-[19px] font-bold tracking-tight text-black">Search</h1>
+      </div>
+
+      <div class="relative mb-4">
+        <div class="bg-white rounded-full border border-black/5 shadow-sm px-4 py-3 flex items-center space-x-2.5">
+          <svg class="w-5 h-5 text-black shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+          </svg>
+          <input
+            id="global-search-input"
+            type="text"
+            oninput="handleSearchInput(this.value)"
+            placeholder="Search live TV, movies and series"
+            class="w-full bg-transparent text-[15px] text-black placeholder-[#9E9E9E] focus:outline-none"
+          />
+          <button id="search-clear-btn" onclick="clearSearchInput()" class="hidden text-xs bg-gray-200 text-gray-600 w-5 h-5 rounded-full flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <div id="search-results-container" class="min-h-[58vh] flex flex-col justify-center">
+        ${getSearchEmptyStateHTML()}
+      </div>
+    `;
+  }
+
+  function getSearchEmptyStateHTML() {
+    return `
+      <div class="flex flex-col items-center justify-center text-center px-8 py-12">
+        <svg class="w-12 h-12 text-[#8E8E93] mb-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+        </svg>
+        <h3 class="text-[17px] font-bold text-[#48484A] mb-1.5">Search your IPTV source</h3>
+        <p class="text-[14px] text-[#8E8E93] leading-snug">Find live channels, upcoming programs, movies and series.</p>
+      </div>
+    `;
+  }
+
+  function handleSearchInput(query) {
+    const clearBtn = document.getElementById('search-clear-btn');
+    const container = document.getElementById('search-results-container');
+    if (!container) return;
+
+    const q = query.trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+    if (!q) {
+      container.className = 'min-h-[58vh] flex flex-col justify-center';
+      container.innerHTML = getSearchEmptyStateHTML();
+      return;
+    }
+
+    container.className = 'space-y-5 pt-2';
+
+    const matchedLive = (activeCatalog.liveStreams || [])
+      .filter(c => (c.name || '').toLowerCase().includes(q) || (c.program || '').toLowerCase().includes(q))
+      .slice(0, 20);
+    const matchedMovies = (activeCatalog.movies || [])
+      .filter(m => (m.title || '').toLowerCase().includes(q))
+      .slice(0, 18);
+    const matchedShows = (activeCatalog.series || [])
+      .filter(s => (s.title || '').toLowerCase().includes(q))
+      .slice(0, 18);
+
+    if (!matchedLive.length && !matchedMovies.length && !matchedShows.length) {
+      container.innerHTML = `<div class="text-center py-16 text-[#8E8E93] text-sm">No channels, movies or series found for "<span class="font-semibold text-black">${query}</span>"</div>`;
+      return;
+    }
+
+    let html = '';
+    if (matchedLive.length) {
+      html += `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#8E8E93] mb-2 px-1">Live TV (${matchedLive.length})</h4>
+          <div class="space-y-2">
+            ${matchedLive.map(item => `
+              <div onclick="playStream('${escapeAttr(item.name)}', '${escapeAttr(item.program)}', '${escapeAttr(item.streamUrl)}', true)" class="ios-card ios-card-press p-2 flex items-center space-x-3 cursor-pointer">
+                ${getChannelBadgeHTML(item)}
+                <div class="min-w-0 flex-1">
+                  <div class="text-[11px] font-semibold text-[#8E8E93] truncate">${item.name}</div>
+                  <div class="text-[14px] font-bold text-black truncate">${item.program}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (matchedMovies.length) {
+      html += `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#8E8E93] mb-2 px-1">Movies (${matchedMovies.length})</h4>
+          <div class="grid grid-cols-3 gap-2.5">
+            ${matchedMovies.map(m => `
+              <div onclick="openVodDetails('${escapeAttr(m.id)}', 'movie')" class="cursor-pointer">
+                ${getPosterArtwork(m)}
+                <div class="mt-1 text-xs font-bold text-black truncate">${m.title}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (matchedShows.length) {
+      html += `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#8E8E93] mb-2 px-1">TV Shows (${matchedShows.length})</h4>
+          <div class="grid grid-cols-3 gap-2.5">
+            ${matchedShows.map(s => `
+              <div onclick="openVodDetails('${escapeAttr(s.id)}', 'tv')" class="cursor-pointer">
+                ${getPosterArtwork(s)}
+                <div class="mt-1 text-xs font-bold text-black truncate">${s.title}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+  }
+
+  function clearSearchInput() {
+    const input = document.getElementById('global-search-input');
+    if (input) {
+      input.value = '';
+      handleSearchInput('');
+      input.focus();
+    }
+  }
+
+  function renderSettingsScreen() {
+    const chevron = `<svg class="w-4 h-4 text-[#C7C7CC]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+    return `
+      <div class="pt-2 pb-3 text-center">
+        <h1 class="text-[19px] font-bold tracking-tight text-black">Settings</h1>
+      </div>
+
+      <!-- Sources (No green PRO banner above - 100% Free & Unlocked) -->
+      <div class="mb-5">
+        <div class="text-[13px] font-semibold text-[#767676] px-1 mb-1.5">Sources</div>
+        <div class="ios-card overflow-hidden">
+          <button onclick="openServersManager()" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                <polyline points="2 17 12 22 22 17"/>
+                <polyline points="2 12 12 17 22 12"/>
+              </svg>
+              <span class="text-[16px] font-semibold text-black">Servers</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-medium text-[#8E8E93]">${appState.servers.length}</span>
+              ${chevron}
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- App -->
+      <div class="mb-5">
+        <div class="text-[13px] font-semibold text-[#767676] px-1 mb-1.5">App</div>
+        <div class="ios-card divide-y divide-gray-100 overflow-hidden">
+          <button onclick="openSettingsSubpage('General')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="text-[16px] font-semibold text-black">General</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Download')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v8m0 0l-3-3m3 3l3-3"/></svg>
+              <span class="text-[16px] font-semibold text-black">Download</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Sync')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span class="text-[16px] font-semibold text-black">Sync</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Notifications')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              <span class="text-[16px] font-semibold text-black">Notifications</span>
+            </div>
+            ${chevron}
+          </button>
+        </div>
+      </div>
+
+      <!-- Playback -->
+      <div class="mb-5">
+        <div class="text-[13px] font-semibold text-[#767676] px-1 mb-1.5">Playback</div>
+        <div class="ios-card divide-y divide-gray-100 overflow-hidden">
+          <button onclick="openSettingsSubpage('Playback')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+              <span class="text-[16px] font-semibold text-black">Playback</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Player UI')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="text-[16px] font-semibold text-black">Player UI</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Subtitle & Audio')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+              <span class="text-[16px] font-semibold text-black">Subtitle &amp; Audio</span>
+            </div>
+            ${chevron}
+          </button>
+        </div>
+      </div>
+
+      <!-- Privacy -->
+      <div class="mb-5">
+        <div class="text-[13px] font-semibold text-[#767676] px-1 mb-1.5">Privacy</div>
+        <div class="ios-card overflow-hidden">
+          <button onclick="openSettingsSubpage('Privacy & Security')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 1 1 4 0v2"/></svg>
+              <span class="text-[16px] font-semibold text-black">Privacy &amp; Security</span>
+            </div>
+            ${chevron}
+          </button>
+        </div>
+      </div>
+
+      <!-- Resources -->
+      <div class="mb-6">
+        <div class="text-[13px] font-semibold text-[#767676] px-1 mb-1.5">Resources</div>
+        <div class="ios-card divide-y divide-gray-100 overflow-hidden">
+          <button onclick="openSettingsSubpage('About')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span class="text-[16px] font-semibold text-black">About</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Changelog')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2L12 3Z"/></svg>
+              <span class="text-[16px] font-semibold text-black">Changelog</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('Acknowledgements')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="13" y2="14"/></svg>
+              <span class="text-[16px] font-semibold text-black">Acknowledgements</span>
+            </div>
+            ${chevron}
+          </button>
+          <button onclick="openSettingsSubpage('TOS & Privacy Policy')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+            <div class="flex items-center space-x-3.5">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="text-[16px] font-semibold text-black">TOS &amp; Privacy Policy</span>
+            </div>
+            <svg class="w-4 h-4 text-[#C7C7CC]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Version -->
+      <div class="text-center pb-4">
+        <span class="mono-version text-[13px] text-[#8E8E93] tracking-tight">Riveo 1.0.4 (20)</span>
+      </div>
+    `;
+  }
+
+  // ============================================================================
+  // 8. NAVIGATION, DRILL-DOWN SHEETS & SERVER MANAGEMENT
+  // ============================================================================
+  function switchTab(tabName) {
+    appState.activeTab = tabName;
+    const main = document.getElementById('main-content');
+
+    ['live', 'vod', 'search', 'settings'].forEach(t => {
+      const btn = document.getElementById(`tab-btn-${t}`);
+      if (!btn) return;
+      if (t === tabName) {
+        btn.classList.add('bg-[#EBEBE8]', 'text-[#007AFF]');
+        btn.classList.remove('text-black');
+      } else {
+        btn.classList.remove('bg-[#EBEBE8]', 'text-[#007AFF]');
+        btn.classList.add('text-black');
+      }
+    });
+
+    if (tabName === 'live') main.innerHTML = renderLiveTVScreen();
+    if (tabName === 'vod') main.innerHTML = renderVODScreen();
+    if (tabName === 'search') main.innerHTML = renderSearchScreen();
+    if (tabName === 'settings') main.innerHTML = renderSettingsScreen();
+
+    main.scrollTop = 0;
+  }
+
+  function setVodSegment(seg) {
+    appState.vodSegment = seg;
+    switchTab('vod');
+  }
+
+  function openServerDropdown() {
+    const list = document.getElementById('server-dropdown-list');
+    list.innerHTML = appState.servers.map(s => `
+      <button onclick="selectServer('${escapeAttr(s.id)}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-gray-50">
+        <div class="min-w-0 pr-2">
+          <div class="text-[15px] font-semibold text-black truncate">${s.name}</div>
+          <div class="text-[11px] text-gray-400 truncate">${s.type} • ${s.status}</div>
+        </div>
+        ${s.id === appState.activeServerId ? '<span class="text-[#007AFF] font-bold text-base shrink-0">✓</span>' : ''}
+      </button>
+    `).join('');
+    document.getElementById('server-dropdown-backdrop').classList.remove('hidden');
+  }
+
+  function closeServerDropdown() {
+    document.getElementById('server-dropdown-backdrop').classList.add('hidden');
+  }
+
+  async function selectServer(id) {
+    appState.activeServerId = id;
+    saveAppState();
+    closeServerDropdown();
+
+    const srv = getActiveServer();
+    if (srv.isDemo) {
+      activeCatalog = { ...DEMO_CATALOG };
+    } else {
+      const cached = await loadCatalogFromIDB(srv.id);
+      if (cached) {
+        activeCatalog = cached;
+      } else {
+        activeCatalog = { ...DEMO_CATALOG };
+      }
+    }
+    switchTab(appState.activeTab);
+    showToast(`Switched source to ${srv.name}`);
+  }
+
+  function openSheet(title, bodyHTML) {
+    document.getElementById('sheet-title').textContent = title;
+    document.getElementById('sheet-body').innerHTML = bodyHTML;
+    document.getElementById('sheet-modal').classList.remove('hidden');
+  }
+
+  function closeSheet() {
+    document.getElementById('sheet-modal').classList.add('hidden');
+  }
+
+  // Live TV Category Drill-down with Instant Search Filter
+  function openLiveCategory(catId, catName) {
+    const channels = (activeCatalog.liveStreams || []).filter(ch => String(ch.categoryId) === String(catId));
+    const displayList = channels.length ? channels : (activeCatalog.liveStreams || []).slice(0, 15);
+
+    window._currentCatChannels = displayList;
+
+    openSheet(catName, `
+      <div class="mb-3">
+        <input type="text" oninput="filterSheetChannels(this.value)" placeholder="Filter channels in ${escapeAttr(catName)}..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/5 text-sm focus:outline-none">
+      </div>
+      <div id="sheet-channel-list" class="space-y-2">
+        ${renderSheetChannelCards(displayList)}
+      </div>
+    `);
+  }
+
+  function renderSheetChannelCards(list) {
+    if (!list.length) return `<div class="text-center py-8 text-xs text-gray-400">No channels found</div>`;
+    return list.map(ch => `
+      <div onclick="closeSheet(); playStream('${escapeAttr(ch.name)}', '${escapeAttr(ch.program)}', '${escapeAttr(ch.streamUrl)}', true)" class="ios-card ios-card-press p-2 flex items-center space-x-3 cursor-pointer">
+        ${getChannelBadgeHTML(ch)}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between space-x-2">
+            <span class="text-[11px] font-semibold text-[#8E8E93] truncate uppercase">${ch.name}</span>
+            <span class="text-[11px] text-[#8E8E93] shrink-0">${ch.time || 'LIVE'}</span>
+          </div>
+          <div class="text-[14px] font-bold text-black truncate mt-0.5">${ch.program || 'Live Broadcast'}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filterSheetChannels(q) {
+    const container = document.getElementById('sheet-channel-list');
+    if (!container || !window._currentCatChannels) return;
+    const query = q.trim().toLowerCase();
+    const filtered = window._currentCatChannels.filter(c =>
+      (c.name || '').toLowerCase().includes(query) || (c.program || '').toLowerCase().includes(query)
+    );
+    container.innerHTML = renderSheetChannelCards(filtered);
+  }
+
+  function openAllTVGuide() {
+    const allLive = (activeCatalog.liveStreams || []).slice(0, 40);
+    window._currentCatChannels = allLive;
+    openSheet('Full TV Guide (EPG)', `
+      <div class="mb-3">
+        <input type="text" oninput="filterSheetChannels(this.value)" placeholder="Search channels or programs..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/5 text-sm focus:outline-none">
+      </div>
+      <div id="sheet-channel-list" class="space-y-2">
+        ${renderSheetChannelCards(allLive)}
+      </div>
+    `);
+  }
+
+  // VOD Details & Series Episode Picker
+  async function openVodDetails(id, type) {
+    const pool = type === 'movie'
+      ? [...(activeCatalog.continueWatching || []), ...(activeCatalog.movies || [])]
+      : (activeCatalog.series || []);
+    const item = pool.find(i => String(i.id) === String(id)) || pool[0];
+    if (!item) return;
+
+    const isDownloaded = appState.downloadedIds.includes(item.id);
+
+    if (type === 'movie') {
+      openSheet(item.title, `
+        <div class="flex space-x-4 mb-5">
+          <div class="w-28 shrink-0">
+            ${getPosterArtwork(item)}
+          </div>
+          <div class="flex-1">
+            <span class="inline-block bg-black/5 text-black text-[11px] font-bold px-2 py-0.5 rounded-md mb-1.5">4K HDR • DOLBY VISION</span>
+            <h4 class="text-lg font-bold text-black leading-snug mb-1">${item.title}</h4>
+            <p class="text-xs font-medium text-[#767676] mb-3">${item.year || '2025'} • Original Audio &amp; Subtitles</p>
+            <p class="text-xs text-[#555] leading-relaxed">${item.synopsis || ''}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="recordContinueWatching('${escapeAttr(item.id)}'); closeSheet(); playStream('${escapeAttr(item.title)}', '${escapeAttr(item.year || 'Movie')}', '${escapeAttr(item.streamUrl)}', false)" class="py-3.5 rounded-2xl bg-[#007AFF] text-white font-bold text-sm flex items-center justify-center space-x-2 active:opacity-80">
+            <span>▶</span>
+            <span>Play Now</span>
+          </button>
+          <button onclick="toggleDownloadItem('${escapeAttr(item.id)}')" class="py-3.5 rounded-2xl bg-white border border-black/10 text-black font-bold text-sm flex items-center justify-center space-x-2 active:bg-gray-100">
+            <span>${isDownloaded ? '✓ Saved Offline' : '↓ Download'}</span>
+          </button>
+        </div>
+      `);
+    } else {
+      // TV Series: Fetch real episodes if Xtream seriesId exists, else show demo episodes
+      openSheet(item.title, `
+        <div class="flex space-x-4 mb-4">
+          <div class="w-24 shrink-0">${getPosterArtwork(item)}</div>
+          <div class="flex-1">
+            <span class="inline-block bg-black/5 text-black text-[11px] font-bold px-2 py-0.5 rounded-md mb-1">SERIES • 4K HDR</span>
+            <h4 class="text-base font-bold text-black leading-snug mb-1">${item.title}</h4>
+            <p class="text-xs text-[#666] leading-relaxed">${item.synopsis || ''}</p>
+          </div>
+        </div>
+        <div id="series-episodes-box" class="space-y-2">
+          <div class="text-center py-6 text-xs text-[#767676]">Loading seasons &amp; episodes...</div>
+        </div>
+      `);
+
+      const epBox = document.getElementById('series-episodes-box');
+      if (item.seriesId && item.apiBase) {
+        try {
+          const srv = getActiveServer();
+          const baseUrl = srv.url.replace(/\/+$/, '');
+          const res = await fetchWithAutoProxy(`${item.apiBase}&action=get_series_info&series_id=${item.seriesId}`);
+          const info = await res.json();
+          const episodesBySeason = info.episodes || {};
+          const seasonKeys = Object.keys(episodesBySeason);
+          if (seasonKeys.length > 0) {
+            const firstSeason = episodesBySeason[seasonKeys[0]] || [];
+            epBox.innerHTML = firstSeason.map(ep => {
+              const epUrl = `${baseUrl}/series/${encodeURIComponent(srv.username)}/${encodeURIComponent(srv.password)}/${ep.id}.${ep.container_extension || 'mp4'}`;
+              return `
+                <div onclick="closeSheet(); playStream('${escapeAttr(item.title)}', 'S${seasonKeys[0]}E${ep.episode_num} • ${escapeAttr(ep.title)}', '${escapeAttr(epUrl)}', false)" class="ios-card ios-card-press p-3 flex items-center justify-between cursor-pointer">
+                  <div class="min-w-0 pr-2">
+                    <div class="text-xs font-bold text-black truncate">E${ep.episode_num} • ${ep.title}</div>
+                    <div class="text-[11px] text-[#767676]">Season ${seasonKeys[0]}</div>
+                  </div>
+                  <span class="text-[#007AFF] font-bold text-sm">▶</span>
+                </div>
+              `;
+            }).join('');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Demo fallback episodes
+      const demoUrl = item.streamUrl || DEFAULT_STREAMS.vod1;
+      epBox.innerHTML = [1, 2, 3].map(epNum => `
+        <div onclick="closeSheet(); playStream('${escapeAttr(item.title)}', 'S01E0${epNum} • Episode ${epNum}', '${escapeAttr(demoUrl)}', false)" class="ios-card ios-card-press p-3 flex items-center justify-between cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-black">S01E0${epNum} • Episode ${epNum}</div>
+            <div class="text-[11px] text-[#767676]">48m • 4K Dolby Vision</div>
+          </div>
+          <span class="text-[#007AFF] font-bold text-sm">▶</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  function recordContinueWatching(movieId) {
+    const mov = (activeCatalog.movies || []).find(m => String(m.id) === String(movieId));
+    if (!mov) return;
+    appState.watchHistory = [
+      { ...mov, type: 'movie', progress: 25 },
+      ...appState.watchHistory.filter(h => String(h.id) !== String(movieId))
+    ].slice(0, 10);
+    saveAppState();
+  }
+
+  function toggleDownloadItem(id) {
+    if (!appState.downloadedIds.includes(id)) {
+      appState.downloadedIds.push(id);
+      saveAppState();
+      showToast('Saved to Offline Downloads');
+    } else {
+      showToast('Already saved offline');
+    }
+    closeSheet();
+  }
+
+  function openVodCategory(catId, catTitle, count, type) {
+    const pool = type === 'movie' ? (activeCatalog.movies || []) : (activeCatalog.series || []);
+    const filtered = catId === 'ALL' ? pool : pool.filter(i => String(i.categoryId) === String(catId));
+    const items = (filtered.length ? filtered : pool).slice(0, 60);
+
+    openSheet(`${catTitle} (${count})`, `
+      <div class="grid grid-cols-3 gap-3">
+        ${items.map(i => `
+          <div onclick="openVodDetails('${escapeAttr(i.id)}', '${type}')" class="cursor-pointer">
+            ${getPosterArtwork(i)}
+            <div class="mt-1.5 text-xs font-bold text-black truncate">${i.title}</div>
+          </div>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  // ============================================================================
+  // 9. SERVERS MANAGER (REAL XTREAM CODES & M3U + VERCEL /API/PROXY SETUP)
+  // ============================================================================
+  function openServersManager() {
+    const serversHTML = appState.servers.map(s => `
+      <div class="ios-card p-3.5 mb-2.5 flex items-center justify-between">
+        <div onclick="selectServer('${escapeAttr(s.id)}'); closeSheet();" class="flex-1 cursor-pointer min-w-0 pr-2">
+          <div class="flex items-center space-x-2">
+            <span class="font-bold text-[15px] text-black truncate">${s.name}</span>
+            ${s.id === appState.activeServerId ? '<span class="bg-[#1E7E5A]/15 text-[#1E7E5A] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">ACTIVE</span>' : ''}
+          </div>
+          <div class="text-xs text-[#767676] truncate mt-0.5">${s.type} • ${s.status}</div>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+          ${!s.isDemo ? `<button onclick="resyncSpecificServer('${escapeAttr(s.id)}')" class="text-xs text-[#007AFF] font-semibold px-2 py-1">↻ Sync</button>` : ''}
+          ${appState.servers.length > 1 ? `<button onclick="deleteServer('${escapeAttr(s.id)}')" class="text-xs text-red-500 font-semibold px-2 py-1">Remove</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    openSheet('Servers & Sources', `
+      <div class="mb-5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[#8E8E93] mb-2">Configured Sources (Unlimited)</div>
+        ${serversHTML}
+      </div>
+
+      <!-- Add Real Xtream Codes / M3U Form -->
+      <div class="ios-card p-4 space-y-3 mb-4">
+        <div class="flex items-center justify-between">
+          <h4 class="text-[15px] font-bold text-black">Connect Xtream Codes or M3U</h4>
+          <span class="text-[11px] font-bold text-[#1E7E5A] bg-[#1E7E5A]/10 px-2 py-0.5 rounded-full">100% FREE</span>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-[#767676] block mb-1">Source Name</label>
+          <input id="new-srv-name" type="text" placeholder="e.g. My VIP IPTV" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F6F4] text-sm border border-black/5 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-[#767676] block mb-1">Server URL or M3U Playlist Link</label>
+          <input id="new-srv-url" type="url" placeholder="http://domain.com:8080 or http://.../get.php?..." class="w-full px-3 py-2.5 rounded-xl bg-[#F6F6F4] text-sm border border-black/5 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-[#767676] block mb-1">Username (Xtream)</label>
+            <input id="new-srv-user" type="text" placeholder="Leave blank for M3U" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F6F4] text-sm border border-black/5 focus:outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[#767676] block mb-1">Password (Xtream)</label>
+            <input id="new-srv-pass" type="password" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F6F4] text-sm border border-black/5 focus:outline-none">
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between pt-1 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-black">Route via HTTPS Proxy (/api/proxy)</div>
+            <div class="text-[11px] text-[#767676]">Required when hosting on Vercel/HTTPS for HTTP IPTV</div>
+          </div>
+          <input id="new-srv-proxy" type="checkbox" ${appState.settings.useProxyGlobal ? 'checked' : ''} class="w-5 h-5 accent-[#1E7E5A]">
+        </label>
+
+        <div id="srv-sync-status" class="hidden text-xs font-medium text-[#007AFF] bg-[#007AFF]/10 px-3 py-2 rounded-xl"></div>
+
+        <button id="save-srv-btn" onclick="addAndSyncServer()" class="w-full py-3 rounded-xl bg-[#1E7E5A] text-white font-bold text-sm active:opacity-90">
+          Connect &amp; Download Playlist
+        </button>
+      </div>
+
+      <!-- Vercel Serverless Proxy Blueprint -->
+      <div class="ios-card p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-black">Vercel /api/proxy.js Code</span>
+          <button onclick="copyVercelProxyCode()" class="text-xs font-bold text-[#007AFF]">Copy Code</button>
+        </div>
+        <p class="text-[11px] text-[#767676]">Save this file as <code class="bg-gray-100 px-1 rounded">api/proxy.js</code> in your Vercel project to bypass HTTP/HTTPS &amp; CORS restrictions:</p>
+        <pre id="vercel-proxy-snippet" class="bg-[#1C1C1E] text-emerald-300 text-[10px] p-3 rounded-xl overflow-x-auto mono-version leading-relaxed">export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  const target = req.query.url;
+  if (!target) return res.status(400).send('Missing url');
+  const upstream = await fetch(target, {
+    headers: { 'User-Agent': 'RiveoIPTV/1.0.4' }
+  });
+  res.status(upstream.status);
+  const ct = upstream.headers.get('content-type');
+  if (ct) res.setHeader('Content-Type', ct);
+  const buf = Buffer.from(await upstream.arrayBuffer());
+  res.send(buf);
+}</pre>
+      </div>
+    `);
+  }
+
+  async function addAndSyncServer() {
+    const name = document.getElementById('new-srv-name').value.trim();
+    const url = document.getElementById('new-srv-url').value.trim();
+    const username = document.getElementById('new-srv-user').value.trim();
+    const password = document.getElementById('new-srv-pass').value.trim();
+    const useProxy = document.getElementById('new-srv-proxy').checked;
+    const statusEl = document.getElementById('srv-sync-status');
+    const btn = document.getElementById('save-srv-btn');
+
+    if (!name || !url) {
+      showToast('Enter a Source Name and URL');
+      return;
+    }
+
+    const isXtream = Boolean(username && password && !url.toLowerCase().includes('.m3u'));
+    const newSrv = {
+      id: 'srv-' + Date.now(),
+      name,
+      type: isXtream ? 'Xtream Codes' : 'M3U Playlist',
+      url,
+      username,
+      password,
+      useProxy,
+      status: 'Syncing...',
+      isDemo: false
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Connecting...';
+    statusEl.classList.remove('hidden');
+    statusEl.textContent = 'Initializing connection...';
+
+    try {
+      const catalog = isXtream
+        ? await syncXtreamServer(newSrv, msg => { statusEl.textContent = msg; })
+        : await syncM3UServer(newSrv, msg => { statusEl.textContent = msg; });
+
+      newSrv.status = `Connected (${catalog.liveStreams.length} Live, ${catalog.movies.length} VOD)`;
+      appState.servers.push(newSrv);
+      appState.activeServerId = newSrv.id;
+      activeCatalog = catalog;
+      saveAppState();
+
+      closeSheet();
+      switchTab('live');
+      showToast(`Connected "${name}" successfully!`);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Connect & Download Playlist';
+      statusEl.className = 'text-xs font-medium text-red-600 bg-red-50 px-3 py-2 rounded-xl';
+      statusEl.textContent = `Connection failed: ${err.message}`;
+    }
+  }
+
+  async function resyncSpecificServer(id) {
+    const srv = appState.servers.find(s => s.id === id);
+    if (!srv || srv.isDemo) return;
+    showToast(`Syncing ${srv.name}...`);
+    try {
+      const catalog = srv.type === 'Xtream Codes'
+        ? await syncXtreamServer(srv)
+        : await syncM3UServer(srv);
+      srv.status = `Connected (${catalog.liveStreams.length} Live, ${catalog.movies.length} VOD)`;
+      if (appState.activeServerId === srv.id) activeCatalog = catalog;
+      saveAppState();
+      openServersManager();
+      showToast('Playlist & EPG updated!');
+    } catch (e) {
+      showToast(`Sync error: ${e.message}`);
+    }
+  }
+
+  function deleteServer(id) {
+    appState.servers = appState.servers.filter(s => s.id !== id);
+    deleteCatalogFromIDB(id);
+    if (appState.activeServerId === id) {
+      appState.activeServerId = appState.servers[0].id;
+      selectServer(appState.activeServerId);
+    }
+    saveAppState();
+    openServersManager();
+  }
+
+  function copyVercelProxyCode() {
+    const code = document.getElementById('vercel-proxy-snippet').textContent;
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied api/proxy.js code to clipboard');
+  }
+
+  // ============================================================================
+  // 10. SETTINGS SUBPAGES & QUICK ACTIONS
+  // ============================================================================
+  function openSettingsSubpage(section) {
+    const srv = getActiveServer();
+    const contentMap = {
+      'General': `
+        <div class="ios-card divide-y divide-gray-100">
+          <div class="p-4 flex items-center justify-between"><span class="text-sm font-semibold">Theme</span><span class="text-xs text-[#767676]">Light (iOS Native)</span></div>
+          <div class="p-4 flex items-center justify-between"><span class="text-sm font-semibold">Storage Engine</span><span class="text-xs text-[#1E7E5A] font-semibold">IndexedDB Active</span></div>
+        </div>`,
+      'Download': `
+        <div class="ios-card p-4">
+          <div class="text-sm font-bold mb-1">Offline Saved Items (${appState.downloadedIds.length})</div>
+          <p class="text-xs text-[#767676]">Movies and episodes saved for quick access.</p>
+        </div>`,
+      'Sync': `
+        <div class="ios-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div><div class="text-sm font-bold">Auto-Sync EPG &amp; Catalog</div><div class="text-xs text-[#767676]">Cache playlists in IndexedDB</div></div>
+            <input type="checkbox" ${appState.settings.iCloudSync ? 'checked' : ''} onchange="toggleSetting('iCloudSync')" class="w-5 h-5 accent-[#1E7E5A]">
+          </div>
+          <button onclick="closeSheet(); resyncSpecificServer('${escapeAttr(srv.id)}');" class="w-full py-2.5 rounded-xl bg-[#007AFF] text-white text-xs font-bold">
+            ↻ Refresh Active Source (${srv.name})
+          </button>
+        </div>`,
+      'Notifications': `
+        <div class="ios-card p-4 flex items-center justify-between">
+          <div><div class="text-sm font-bold">Live Sports Reminders</div><div class="text-xs text-[#767676]">Alert before TV Guide kickoff</div></div>
+          <input type="checkbox" ${appState.settings.liveNotifications ? 'checked' : ''} onchange="toggleSetting('liveNotifications')" class="w-5 h-5 accent-[#1E7E5A]">
+        </div>`,
+      'Playback': `
+        <div class="ios-card divide-y divide-gray-100">
+          <div class="p-4 flex items-center justify-between">
+            <div><div class="text-sm font-bold">Auto HTTPS Proxy Fallback</div><div class="text-xs text-[#767676]">Route HTTP streams via /api/proxy</div></div>
+            <input type="checkbox" ${appState.settings.useProxyGlobal ? 'checked' : ''} onchange="toggleSetting('useProxyGlobal')" class="w-5 h-5 accent-[#1E7E5A]">
+          </div>
+          <div class="p-4 flex items-center justify-between">
+            <div><div class="text-sm font-bold">Xtream Live Stream Format</div><div class="text-xs text-[#767676]">HLS (.m3u8) recommended for Safari</div></div>
+            <select onchange="updateLiveFormat(this.value)" class="bg-[#F6F6F4] text-xs font-bold px-2.5 py-1.5 rounded-lg">
+              <option value="m3u8" ${appState.settings.liveFormat === 'm3u8' ? 'selected' : ''}>.m3u8 (HLS)</option>
+              <option value="ts" ${appState.settings.liveFormat === 'ts' ? 'selected' : ''}>.ts (MPEG-TS)</option>
+            </select>
+          </div>
+          <div class="p-4 flex items-center justify-between">
+            <div><div class="text-sm font-bold">4K HDR &amp; Dolby Vision</div><div class="text-xs text-[#767676]">Unlocked &amp; enabled</div></div>
+            <input type="checkbox" ${appState.settings.hdrToneMapping ? 'checked' : ''} onchange="toggleSetting('hdrToneMapping')" class="w-5 h-5 accent-[#1E7E5A]">
+          </div>
+        </div>`,
+      'Player UI': `
+        <div class="ios-card p-4 flex items-center justify-between">
+          <div><div class="text-sm font-bold">Auto-Play Next Episode</div><div class="text-xs text-[#767676]">Seamless series playback</div></div>
+          <input type="checkbox" ${appState.settings.autoPlayNext ? 'checked' : ''} onchange="toggleSetting('autoPlayNext')" class="w-5 h-5 accent-[#1E7E5A]">
+        </div>`,
+      'Subtitle & Audio': `
+        <div class="ios-card divide-y divide-gray-100">
+          <div class="p-4 flex items-center justify-between"><span class="text-sm font-semibold">Preferred Audio</span><span class="text-xs text-[#767676]">Original / Français</span></div>
+          <div class="p-4 flex items-center justify-between"><span class="text-sm font-semibold">Subtitle Size</span><span class="text-xs text-[#767676]">Medium (100%)</span></div>
+        </div>`,
+      'Privacy & Security': `
+        <div class="ios-card p-4 space-y-3">
+          <div class="text-sm font-bold">Parental Control PIN</div>
+          <p class="text-xs text-[#767676]">Set a 4-digit PIN to lock restricted categories.</p>
+          <input type="password" maxlength="4" value="${appState.settings.pinCode || ''}" oninput="updatePinCode(this.value)" placeholder="••••" class="w-full px-3 py-2 rounded-xl bg-[#F6F6F4] text-sm tracking-widest">
+        </div>`,
+      'About': `
+        <div class="ios-card p-4 space-y-1.5 text-sm">
+          <div class="font-bold text-base">Riveo IPTV Player</div>
+          <p class="text-xs text-[#767676]">Version 1.0.4 (20) • Unlocked Edition with Xtream Codes, M3U, IndexedDB &amp; Dual Safari/HLS.js Engine.</p>
+        </div>`,
+      'Changelog': `
+        <div class="ios-card p-4 space-y-2 text-xs text-[#555]">
+          <div class="font-bold text-sm text-black">Version 1.0.4 (20)</div>
+          <p>• Added full Xtream Codes API &amp; M3U parser with IndexedDB storage</p>
+          <p>• Added dual Native iOS Safari HLS + HLS.js streaming engine</p>
+          <p>• Added automatic /api/proxy HTTPS-to-HTTP fallback</p>
+        </div>`,
+      'Acknowledgements': `
+        <div class="ios-card p-4 text-xs text-[#666] space-y-1.5">
+          <p class="font-bold text-black text-sm">Open Source Technologies</p>
+          <p>• HLS.js Adaptive Streaming Engine</p>
+          <p>• Native Apple AVFoundation / WebKit HLS</p>
+        </div>`,
+      'TOS & Privacy Policy': `
+        <div class="ios-card p-4 text-xs text-[#666] leading-relaxed">
+          Riveo is a standalone media player client and does not host or distribute media content. Users connect their own authorized IPTV sources.
+        </div>`
+    };
+
+    openSheet(section, contentMap[section] || '');
+  }
+
+  function toggleSetting(key) {
+    appState.settings[key] = !appState.settings[key];
+    saveAppState();
+    showToast('Setting saved');
+  }
+
+  function updateLiveFormat(fmt) {
+    appState.settings.liveFormat = fmt;
+    saveAppState();
+    showToast(`Live format set to .${fmt}`);
+  }
+
+  function updatePinCode(val) {
+    appState.settings.pinCode = val.replace(/\D/g, '').slice(0, 4);
+    saveAppState();
+  }
+
+  function openQuickOptions() {
+    const srv = getActiveServer();
+    openSheet('Quick Actions', `
+      <div class="ios-card divide-y divide-gray-100">
+        <button onclick="closeSheet(); ${srv.isDemo ? "showToast('Demo EPG refreshed')" : `resyncSpecificServer('${escapeAttr(srv.id)}')`};" class="w-full p-4 text-left text-sm font-semibold flex items-center justify-between">
+          <span>Refresh EPG &amp; Playlist</span>
+          <span>↻</span>
+        </button>
+        <button onclick="toggleSetting('useProxyGlobal'); closeSheet();" class="w-full p-4 text-left text-sm font-semibold flex items-center justify-between">
+          <span>HTTPS Proxy Mode (${appState.settings.useProxyGlobal ? 'ON' : 'OFF'})</span>
+          <span>⇄</span>
+        </button>
+        <button onclick="closeSheet(); openServersManager();" class="w-full p-4 text-left text-sm font-semibold flex items-center justify-between">
+          <span>Add or Switch IPTV Server</span>
+          <span>›</span>
+        </button>
+      </div>
+    `);
+  }
+
+  // ============================================================================
+  // 11. DUAL NATIVE iOS SAFARI HLS + HLS.JS PLAYER WITH PROXY FALLBACK
+  // ============================================================================
+  let hlsInstance = null;
+  let currentPlayback = null;
+
+  function playStream(title, subtitle, rawUrl, isLive, forceProxy = null) {
+    const srv = getActiveServer();
+    const useProxy = forceProxy !== null
+      ? forceProxy
+      : (srv?.useProxy || (appState.settings.useProxyGlobal && window.location.protocol === 'https:' && rawUrl.startsWith('http://')));
+
+    const finalUrl = resolveStreamOrApiUrl(rawUrl, useProxy);
+    currentPlayback = { title, subtitle, rawUrl, isLive, useProxy };
+
+    const modal = document.getElementById('player-modal');
+    const video = document.getElementById('riveo-video');
+    const loader = document.getElementById('player-loader');
+    const errBox = document.getElementById('player-error');
+    const badge = document.getElementById('player-badge');
+
+    document.getElementById('player-title').textContent = title;
+    document.getElementById('player-subtitle').textContent = subtitle;
+    document.getElementById('player-source-label').textContent = `${srv.name} • ${useProxy ? 'Via /api/proxy' : 'Direct Stream'}`;
+    badge.style.display = isLive ? 'inline-flex' : 'none';
+
+    modal.classList.remove('hidden');
+    loader.classList.remove('hidden');
+    errBox.classList.add('hidden');
+
+    if (hlsInstance) {
+      hlsInstance.destroy();
+      hlsInstance = null;
+    }
+
+    const isHLS = finalUrl.toLowerCase().includes('.m3u8') || decodeURIComponent(finalUrl).toLowerCase().includes('.m3u8');
+
+    // 1. Check Native iOS Safari HLS support FIRST
+    if (isHLS && video.canPlayType('application/vnd.apple.mpegurl')) {
+      document.getElementById('player-engine-label').textContent = 'iOS Native HLS';
+      video.src = finalUrl;
+      video.onloadedmetadata = () => {
+        loader.classList.add('hidden');
+        video.play().catch(() => {});
+      };
+      video.onerror = () => {
+        loader.classList.add('hidden');
+        errBox.classList.remove('hidden');
+      };
+      return;
+    }
+
+    // 2. Fallback to HLS.js on Chrome/Desktop/Android for .m3u8 streams
+    if (isHLS && window.Hls && Hls.isSupported()) {
+      document.getElementById('player-engine-label').textContent = 'HLS.js Engine';
+      hlsInstance = new Hls({
+        enableWorker: true,
+        lowLatencyMode: isLive
+      });
+      hlsInstance.loadSource(finalUrl);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+        loader.classList.add('hidden');
+        video.play().catch(() => {});
+      });
+      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          loader.classList.add('hidden');
+          errBox.classList.remove('hidden');
+        }
+      });
+      return;
+    }
+
+    // 3. Direct MP4 / VOD / Native Video Fallback
+    document.getElementById('player-engine-label').textContent = 'HTML5 Direct';
+    video.src = finalUrl;
+    video.onloadeddata = () => loader.classList.add('hidden');
+    video.onerror = () => {
+      loader.classList.add('hidden');
+      errBox.classList.remove('hidden');
+    };
+    video.play().catch(() => {});
+  }
+
+  function retryWithToggledProxy() {
+    if (!currentPlayback) return;
+    const nextProxyState = !currentPlayback.useProxy;
+    showToast(nextProxyState ? 'Retrying via /api/proxy...' : 'Retrying via Direct URL...');
+    playStream(
+      currentPlayback.title,
+      currentPlayback.subtitle,
+      currentPlayback.rawUrl,
+      currentPlayback.isLive,
+      nextProxyState
+    );
+  }
+
+  function reloadCurrentStream() {
+    if (!currentPlayback) return;
+    playStream(
+      currentPlayback.title,
+      currentPlayback.subtitle,
+      currentPlayback.rawUrl,
+      currentPlayback.isLive,
+      currentPlayback.useProxy
+    );
+  }
+
+  function togglePiP() {
+    const video = document.getElementById('riveo-video');
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(() => {});
+    } else if (video && video.requestPictureInPicture) {
+      video.requestPictureInPicture().catch(() => showToast('PiP unavailable in this browser'));
+    }
+  }
+
+  function closePlayer() {
+    const video = document.getElementById('riveo-video');
+    video.pause();
+    video.removeAttribute('src');
+    if (hlsInstance) {
+      hlsInstance.destroy();
+      hlsInstance = null;
+    }
+    document.getElementById('player-modal').classList.add('hidden');
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const box = document.getElementById('toast-box');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2500);
+  }
+
+  // ============================================================================
+  // 12. BOOTSTRAP APP & LOAD CACHED CATALOG FROM INDEXEDDB
+  // ============================================================================
+  window.addEventListener('DOMContentLoaded', async () => {
+    const activeSrv = getActiveServer();
+    if (activeSrv && !activeSrv.isDemo) {
+      const cached = await loadCatalogFromIDB(activeSrv.id);
+      if (cached) activeCatalog = cached;
+    }
+    switchTab('live');
+  });
+</script>
+</body>
+</html>
