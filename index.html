@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Riveo 1.0.4</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface-soft: #eceae4;
+      --text: #111111;
+      --muted: #6e6e73;
+      --accent: #007aff;
+      --green: #1f7a52;
+      --danger: #c92a2a;
+      --border: rgba(0, 0, 0, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 104px;
+      position: relative;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(245, 244, 240, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .top-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .screen {
+      display: none;
+      padding: 4px 16px 16px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .lang-pills {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 6px 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .lang-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lang-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .lang-pill.active {
+      background: var(--text);
+      color: #fff;
+    }
+
+    .clean-pill {
+      border: 1px solid rgba(201, 42, 42, 0.25);
+      background: #fff5f5;
+      color: var(--danger);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-banner {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .filter-banner.show {
+      display: flex;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0 10px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .epg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .epg-card {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .epg-badge {
+      width: 96px;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      text-align: center;
+      padding: 12px 8px;
+      flex-shrink: 0;
+    }
+
+    .epg-body {
+      flex: 1;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .epg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .epg-show {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .cat-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .cat-count {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .cat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 12px;
+      margin: 6px 0 12px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .poster-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .poster-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .poster-card {
+      width: 132px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .poster-box {
+      width: 132px;
+      height: 190px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #23272f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      padding: 10px;
+    }
+
+    .poster-name {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .poster-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin: 8px 0 16px;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+    }
+
+    .group-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin: 16px 0 6px 4px;
+    }
+
+    .card-group {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .row-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+      text-align: left;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .row-item:last-child {
+      border-bottom: none;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .del-btn {
+      border: 1px solid rgba(201, 42, 42, 0.25);
+      background: #fff5f5;
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .version-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .tab-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 456px;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      border-radius: 22px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 16px 32px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      background: var(--green);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      background: #ebfbee;
+      color: var(--green);
+      border: 1px solid rgba(31, 122, 82, 0.25);
+    }
+
+    .status-box.show {
+      display: block;
+    }
+
+    .player-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #000;
+      color: #fff;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .player-overlay.open {
+      display: flex;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .player-video-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
+    }
+
+    video {
+      width: 100%;
+      max-height: 65vh;
+      border-radius: 14px;
+      background: #111;
+    }
+
+    .player-bottom {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .badge-active {
+      background: #d3f9d8;
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <button class="pill-btn" id="serverSwitcherBtn" type="button">
+        <span>((p))</span>
+        <span id="activeServerName">AR + FR Clean</span>
+        <span>v</span>
+      </button>
+      <div class="top-title" id="screenTitle">Live TV</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="quickSearchBtn" type="button" aria-label="Search">Q</button>
+        <button class="icon-btn" id="syncBtn" type="button" aria-label="Sync">↻</button>
+      </div>
+    </header>
+
+    <!-- LIVE TV -->
+    <main class="screen active" id="screen-live">
+      <div class="lang-pills">
+        <div class="lang-group">
+          <button class="lang-pill active" data-lang="ALL" type="button">AR + FR</button>
+          <button class="lang-pill" data-lang="AR" type="button">AR</button>
+          <button class="lang-pill" data-lang="FR" type="button">FR</button>
+        </div>
+        <button class="clean-pill" id="runFilterBtn" type="button">Delete Dead</button>
+      </div>
+
+      <div class="filter-banner" id="filterBanner">
+        <span id="filterStatusText">Ready</span>
+        <button class="link-btn" id="restoreRemovedBtn" type="button" style="color: var(--accent);">Restore</button>
+      </div>
+
+      <div class="section-header">
+        <h2 class="section-title">TV Guide</h2>
+        <button class="link-btn" id="refreshAutoBtn" type="button">Auto-Fetch</button>
+      </div>
+      <div class="epg-list" id="epgList"></div>
+
+      <div class="section-header">
+        <h2 class="section-title">Categories</h2>
+      </div>
+      <div class="grid-2" id="liveCategoriesGrid"></div>
+      <div id="liveStreamsList" style="margin-top: 14px;"></div>
+    </main>
+
+    <!-- VOD -->
+    <main class="screen" id="screen-vod">
+      <div class="segmented">
+        <button class="seg-btn active" id="tabMoviesBtn" type="button">Movies</button>
+        <button class="seg-btn" id="tabShowsBtn" type="button">TV Shows</button>
+      </div>
+
+      <div class="section-header">
+        <h2 class="section-title">Continue Watching</h2>
+      </div>
+      <div class="poster-row" id="continueRow"></div>
+
+      <div class="section-header">
+        <h2 class="section-title" id="recentTitle">Recently Added</h2>
+        <button class="link-btn" id="viewAllRecentBtn" type="button">View All</button>
+      </div>
+      <div class="poster-row" id="recentRow"></div>
+
+      <div class="section-header">
+        <h2 class="section-title" id="vodCatsTitle">Movie Categories</h2>
+      </div>
+      <div class="grid-2" id="vodCategoriesGrid"></div>
+      <div id="vodItemsList" style="margin-top: 14px;"></div>
+    </main>
+
+    <!-- SEARCH -->
+    <main class="screen" id="screen-search">
+      <div class="search-box">
+        <span>Q</span>
+        <input id="searchInput" type="search" placeholder="Search working Arabic & French channels" autocomplete="off" />
+      </div>
+      <div id="searchResults">
+        <div class="empty-state">
+          <div style="font-weight: 700; font-size: 16px; color: var(--text);">Search working AR &amp; FR channels</div>
+          <div style="margin-top: 4px; font-size: 13px;">Dead channels are deleted automatically.</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SETTINGS -->
+    <main class="screen" id="screen-settings">
+      <div class="group-label">Sources &amp; Auto-Delete Filter</div>
+      <div class="card-group">
+        <button class="row-item" id="openServersRow" type="button">
+          <span>Auto AR/FR Playlists &amp; Custom M3U</span>
+          <span>&gt;</span>
+        </button>
+        <button class="row-item" id="settingsCleanRow" type="button">
+          <div>
+            <div>Scan &amp; Delete Dead Channels</div>
+            <div class="row-sub" id="removedCountSub">0 dead channels deleted</div>
+          </div>
+          <span>Delete</span>
+        </button>
+        <button class="row-item" id="settingsRestoreRow" type="button">
+          <div>
+            <div>Restore Deleted Channels</div>
+            <div class="row-sub">Clear dead-channel blocklist</div>
+          </div>
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <div class="group-label">App</div>
+      <div class="card-group">
+        <button class="row-item" type="button" onclick="alert('Auto dead-channel deletion active.')">
+          <span>General</span><span>&gt;</span>
+        </button>
+        <button class="row-item" id="settingsSyncRow" type="button">
+          <span>Sync &amp; Clean Free AR/FR Channels</span><span>&gt;</span>
+        </button>
+      </div>
+
+      <div class="group-label">Playback</div>
+      <div class="card-group">
+        <button class="row-item" type="button" onclick="alert('Automatically deletes streams that fail to play.')">
+          <div>
+            <div>Auto-Delete Broken Streams</div>
+            <div class="row-sub">Enabled (Scan + Playback Failure)</div>
+          </div>
+          <span>&gt;</span>
+        </button>
+        <button class="row-item" type="button" onclick="alert('Player UI: Native iOS + HLS.js')">
+          <span>Player UI</span><span>&gt;</span>
+        </button>
+      </div>
+
+      <div class="version-footer">Riveo 1.0.4 (20)</div>
+    </main>
+
+    <!-- BOTTOM TAB BAR -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="live" type="button">
+        <span>((p))</span>
+        <span>Live TV</span>
+      </button>
+      <button class="tab-btn" data-tab="vod" type="button">
+        <span>VOD</span>
+        <span>VOD</span>
+      </button>
+      <button class="tab-btn" data-tab="search" type="button">
+        <span>Q</span>
+        <span>Search</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" type="button">
+        <span>*</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SERVERS & PLAYLISTS MODAL -->
+  <div class="modal-backdrop" id="serversModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title">AR &amp; FR Free Sources</h3>
+        <button class="icon-btn" id="closeServersModal" type="button">X</button>
+      </div>
+
+      <div class="group-label">Auto-Loaded &amp; Filtered Playlists</div>
+      <div class="card-group" style="margin-bottom: 14px;">
+        <button class="row-item" type="button" onclick="fetchAndCleanLists(true)">
+          <div>
+            <div>IPTV-Org Arabic &amp; French M3U</div>
+            <div class="row-sub">Fetches AR/FR and deletes dead streams automatically</div>
+          </div>
+          <span class="badge-active">AUTO</span>
+        </button>
+      </div>
+
+      <div class="card-group" style="padding: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <strong>Add Custom HTTPS Stream</strong>
+          <span class="badge-active">VERIFIED</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="srcName">Channel Name</label>
+          <input class="field-input" id="srcName" type="text" placeholder="e.g. AR - Channel" value="FR - Custom Live" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="srcUrl">HTTPS Stream (.m3u8)</label>
+          <input class="field-input" id="srcUrl" type="text" placeholder="https://example.com/stream.m3u8" value="https://live-hls-web-aje.getaj.net/AJE/index.m3u8" />
+        </div>
+
+        <button class="btn-primary" id="connectBtn" type="button">Verify &amp; Open Stream</button>
+        <div class="status-box" id="connectStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO PLAYER -->
+  <div class="player-overlay" id="playerOverlay">
+    <div class="player-top">
+      <button class="pill-btn" id="closePlayerBtn" type="button" style="background: rgba(255,255,255,0.16); color: #fff; border: none;">
+        &lt; Back
+      </button>
+      <div style="font-weight: 700; font-size: 14px; text-align: center; flex: 1;" id="playerTitle">Stream</div>
+      <button class="pill-btn" id="deleteCurrentBtn" type="button" style="background: rgba(201,42,42,0.85); color: #fff; border: none;">
+        Delete
+      </button>
+    </div>
+
+    <div class="player-video-wrap">
+      <video id="videoEl" controls playsinline autoplay></video>
+    </div>
+
+    <div class="player-bottom" id="playerMeta">Ready</div>
+  </div>
+
+  <script>
+    const SEED_CHANNELS = [
+      {
+        name: 'AR - AL JAZEERA ENGLISH LIVE',
+        lang: 'AR',
+        group: 'AR | NEWS',
+        time: 'LIVE',
+        color: '#1f7a52',
+        url: 'https://live-hls-web-aje.getaj.net/AJE/index.m3u8'
+      },
+      {
+        name: 'AR - AL JAZEERA ARABIC LIVE',
+        lang: 'AR',
+        group: 'AR | NEWS',
+        time: 'LIVE',
+        color: '#155d3e',
+        url: 'https://live-hls-web-aja.getaj.net/AJA/index.m3u8'
+      },
+      {
+        name: 'FR - FRANCE 24 ENGLISH HLS',
+        lang: 'FR',
+        group: 'FR | NEWS',
+        time: 'LIVE',
+        color: '#2b4c7e',
+        url: 'https://stream.france24.com/hls/live/2037279/F24_EN_HI_HLS/master.m3u8'
+      },
+      {
+        name: 'FR - TV5MONDE LIVE',
+        lang: 'FR',
+        group: 'FR | CULTURE',
+        time: 'LIVE',
+        color: '#3b5bdb',
+        url: 'https://ott.tv5monde.com/Content/HLS/Live/channel(tivi5)/variant.m3u8'
+      }
+    ];
+
+    const PUBLIC_M3U_FEEDS = [
+      { lang: 'AR', url: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
+      { lang: 'FR', url: 'https://iptv-org.github.io/iptv/languages/fra.m3u' }
+    ];
+
+    function normalizeHttps(rawUrl) {
+      if (!rawUrl) return '';
+      const trimmed = rawUrl.trim();
+      if (trimmed.startsWith('http://')) {
+        return 'https://' + trimmed.slice(7);
+      }
+      return trimmed;
+    }
+
+    const state = {
+      tab: 'live',
+      lang: 'ALL',
+      vodMode: 'movies',
+      customChannels: JSON.parse(localStorage.getItem('riveo_custom_arfr') || '[]'),
+      fetchedChannels: JSON.parse(localStorage.getItem('riveo_fetched_arfr') || '[]'),
+      deadUrls: new Set(JSON.parse(localStorage.getItem('riveo_dead_urls') || '[]')),
+      verifiedUrls: new Set(JSON.parse(localStorage.getItem('riveo_verified_urls') || '[]')),
+      isScanning: false
+    };
+
+    let hlsInstance = null;
+    let currentPlayingUrl = '';
+
+    function persistFilterState() {
+      localStorage.setItem('riveo_dead_urls', JSON.stringify([...state.deadUrls]));
+      localStorage.setItem('riveo_verified_urls', JSON.stringify([...state.verifiedUrls]));
+      localStorage.setItem('riveo_custom_arfr', JSON.stringify(state.customChannels));
+      localStorage.setItem('riveo_fetched_arfr', JSON.stringify(state.fetchedChannels));
+    }
+
+    function deleteChannelPermanent(url, reason = '') {
+      const cleanUrl = normalizeHttps(url);
+      if (!cleanUrl) return;
+      state.deadUrls.add(cleanUrl);
+      state.verifiedUrls.delete(cleanUrl);
+      state.customChannels = state.customChannels.filter((c) => normalizeHttps(c.url) !== cleanUrl);
+      state.fetchedChannels = state.fetchedChannels.filter((c) => normalizeHttps(c.url) !== cleanUrl);
+      persistFilterState();
+      renderAll();
+      showBanner(`Deleted dead channel (${state.deadUrls.size} blocked)${reason ? ' - ' + reason : ''}`);
+    }
+
+    function restoreAllDeleted() {
+      state.deadUrls.clear();
+      state.verifiedUrls.clear();
+      persistFilterState();
+      renderAll();
+      showBanner('Restored deleted channels. Tap Auto-Fetch to reload.');
+    }
+
+    function showBanner(msg) {
+      const banner = document.getElementById('filterBanner');
+      const txt = document.getElementById('filterStatusText');
+      txt.textContent = msg;
+      banner.classList.add('show');
+    }
+
+    function allChannels() {
+      const merged = [...state.customChannels, ...SEED_CHANNELS, ...state.fetchedChannels];
+      const seen = new Set();
+      return merged.filter((ch) => {
+        if (!ch || !ch.url) return false;
+        const u = normalizeHttps(ch.url);
+        if (state.deadUrls.has(u) || seen.has(u)) return false;
+        seen.add(u);
+        return true;
+      });
+    }
+
+    function filteredChannels() {
+      const list = allChannels();
+      if (state.lang === 'ALL') return list;
+      return list.filter((c) => c.lang === state.lang);
+    }
+
+    async function checkStreamAlive(url) {
+      const target = normalizeHttps(url);
+      if (state.verifiedUrls.has(target)) return true;
+      if (state.deadUrls.has(target)) return false;
+
+      const probe = async (fetchUrl) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        try {
+          const res = await fetch(fetchUrl, { method: 'GET', signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) return false;
+          const body = await res.text();
+          return body.includes('#EXTM3U') || body.includes('#EXT-X-');
+        } catch (e) {
+          clearTimeout(timer);
+          return false;
+        }
+      };
+
+      if (await probe(target)) {
+        state.verifiedUrls.add(target);
+        return true;
+      }
+      if (await probe(`/api/proxy?url=${encodeURIComponent(target)}`)) {
+        state.verifiedUrls.add(target);
+        return true;
+      }
+      return false;
+    }
+
+    async function runDeadChannelDelete(maxToScan = 45) {
+      if (state.isScanning) return;
+      state.isScanning = true;
+
+      const targets = allChannels()
+        .filter((c) => !state.verifiedUrls.has(c.url))
+        .slice(0, maxToScan);
+
+      if (!targets.length) {
+        state.isScanning = false;
+        showBanner(`All ${allChannels().length} channels are active.`);
+        return;
+      }
+
+      let deletedCount = 0;
+      let done = 0;
+      showBanner(`Scanning ${targets.length} channels to delete dead streams...`);
+
+      const workers = 6;
+      let index = 0;
+
+      async function worker() {
+        while (index < targets.length) {
+          const item = targets[index++];
+          const alive = await checkStreamAlive(item.url);
+          done++;
+          if (!alive) {
+            state.deadUrls.add(item.url);
+            state.fetchedChannels = state.fetchedChannels.filter((c) => c.url !== item.url);
+            state.customChannels = state.customChannels.filter((c) => c.url !== item.url);
+            deletedCount++;
+          }
+          if (done % 5 === 0 || done === targets.length) {
+            showBanner(`Scanned ${done}/${targets.length} — deleted ${deletedCount} dead.`);
+            renderAll();
+          }
+        }
+      }
+
+      await Promise.all(Array.from({ length: workers }, () => worker()));
+      persistFilterState();
+      state.isScanning = false;
+      renderAll();
+      showBanner(`Done: deleted ${deletedCount} dead channels, ${allChannels().length} working left.`);
+    }
+
+    function parseM3U(text, lang) {
+      const lines = text.split('\n');
+      const items = [];
+      let currentName = '';
+      let currentGroup = lang + ' | FREE';
+      const colors = ['#1f7a52', '#2b4c7e', '#5c4b7d', '#3b5bdb', '#155d3e'];
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith('#EXTINF:')) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          currentGroup = groupMatch && groupMatch[1] ? `${lang} | ${groupMatch[1]}` : `${lang} | FREE`;
+          const parts = line.split(',');
+          currentName = (parts[parts.length - 1] || 'Channel').trim();
+        } else if (line && !line.startsWith('#') && currentName) {
+          const httpsUrl = normalizeHttps(line);
+          if (httpsUrl.startsWith('https://') && !state.deadUrls.has(httpsUrl)) {
+            items.push({
+              name: `${lang} - ${currentName}`,
+              lang,
+              group: currentGroup,
+              time: 'LIVE',
+              color: colors[items.length % colors.length],
+              url: httpsUrl
+            });
+          }
+          currentName = '';
+        }
+      }
+      return items.slice(0, 60);
+    }
+
+    async function fetchAndCleanLists(showStatus = false) {
+      const statusBox = document.getElementById('connectStatus');
+      if (showStatus && statusBox) {
+        statusBox.className = 'status-box show';
+        statusBox.textContent = 'Fetching AR/FR channels and cleaning dead streams...';
+      }
+
+      const collected = [];
+      for (const feed of PUBLIC_M3U_FEEDS) {
+        try {
+          const res = await fetch(feed.url);
+          if (res.ok) {
+            const txt = await res.text();
+            collected.push(...parseM3U(txt, feed.lang));
+          }
+        } catch (e) {}
+      }
+
+      if (collected.length) {
+        state.fetchedChannels = collected;
+        persistFilterState();
+        renderAll();
+        if (showStatus && statusBox) {
+          statusBox.className = 'status-box show';
+          statusBox.textContent = `Loaded ${collected.length} channels. Deleting dead ones...`;
+        }
+      }
+      await runDeadChannelDelete(40);
+    }
+
+    function renderAll() {
+      document.querySelectorAll('.lang-pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.lang === state.lang);
+      });
+      const sub = document.getElementById('removedCountSub');
+      if (sub) {
+        sub.textContent = `${state.deadUrls.size} dead channels deleted`;
+      }
+      renderLive();
+      renderVod();
+    }
+
+    function renderLive() {
+      const channels = filteredChannels();
+      const guideEl = document.getElementById('epgList');
+      guideEl.innerHTML = channels
+        .slice(0, 4)
+        .map((ch) => `
+          <div class="epg-card" data-play-url="${encodeURIComponent(ch.url)}" data-play-title="${encodeURIComponent(ch.name)}">
+            <div class="epg-badge" style="background:${ch.color || '#27244d'}">${escapeHtml(ch.name.slice(0, 14))}</div>
+            <div class="epg-body">
+              <div class="epg-top">
+                <span>${escapeHtml(ch.name)}</span>
+                <span>${state.verifiedUrls.has(ch.url) ? 'VERIFIED' : 'LIVE'}</span>
+              </div>
+              <div class="epg-show">${escapeHtml(ch.group)}</div>
+            </div>
+          </div>`)
+        .join('');
+
+      const all = allChannels();
+      const arCount = all.filter((c) => c.lang === 'AR').length;
+      const frCount = all.filter((c) => c.lang === 'FR').length;
+
+      document.getElementById('liveCategoriesGrid').innerHTML = [
+        { title: 'AR | ARABIC TV', count: `${arCount} working`, lang: 'AR' },
+        { title: 'FR | FRENCH TV', count: `${frCount} working`, lang: 'FR' },
+        { title: 'AR | NEWS & LIVE', count: 'Filtered AR', lang: 'AR' },
+        { title: 'FR | FRANCE & WORLD', count: 'Filtered FR', lang: 'FR' }
+      ]
+        .map((c) => `
+          <button class="cat-card" type="button" onclick="setLangFilter('${c.lang}')">
+            <div>
+              <div class="cat-title">${escapeHtml(c.title)}</div>
+              <div class="cat-count">${escapeHtml(c.count)}</div>
+            </div>
+            <div class="cat-icon">${c.lang}</div>
+          </button>`)
+        .join('');
+
+      document.getElementById('liveStreamsList').innerHTML = `
+        <div class="section-header"><h2 class="section-title">Working Channels (${channels.length})</h2></div>
+        <div class="card-group">
+          ${channels.map((ch) => `
+            <div class="row-item">
+              <div style="flex:1; min-width:0; cursor:pointer;" data-play-url="${encodeURIComponent(ch.url)}" data-play-title="${encodeURIComponent(ch.name)}">
+                <div>${escapeHtml(ch.name)}</div>
+                <div class="row-sub">${escapeHtml(ch.group)} ${state.verifiedUrls.has(ch.url) ? '• Verified' : ''}</div>
+              </div>
+              <div class="row-actions">
+                <button class="del-btn" type="button" onclick="deleteChannelByEncoded('${encodeURIComponent(ch.url)}')">Del</button>
+              </div>
+            </div>`)
+          .join('')}
+        </div>`;
+    }
+
+    function renderVod() {
+      const isMovies = state.vodMode === 'movies';
+      document.getElementById('tabMoviesBtn').classList.toggle('active', isMovies);
+      document.getElementById('tabShowsBtn').classList.toggle('active', !isMovies);
+      document.getElementById('recentTitle').textContent = isMovies ? 'Recently Added' : 'Recently Updated';
+      document.getElementById('vodCatsTitle').textContent = isMovies ? 'Movie Categories' : 'TV Categories';
+
+      const list = allChannels().slice(0, 4);
+      document.getElementById('continueRow').innerHTML = list
+        .map((m) => `
+          <div class="poster-card" data-play-url="${encodeURIComponent(m.url)}" data-play-title="${encodeURIComponent(m.name)}">
+            <div class="poster-box">${escapeHtml(m.name)}</div>
+            <div class="poster-name">${escapeHtml(m.name)}</div>
+            <div class="poster-sub">${escapeHtml(m.lang)}</div>
+          </div>`)
+        .join('');
+
+      document.getElementById('recentRow').innerHTML = list
+        .map((m) => `
+          <div class="poster-card" data-play-url="${encodeURIComponent(m.url)}" data-play-title="${encodeURIComponent(m.name)}">
+            <div class="poster-box">${escapeHtml(m.name)}</div>
+            <div class="poster-name">${escapeHtml(m.name)}</div>
+            <div class="poster-sub">${escapeHtml(m.group)}</div>
+          </div>`)
+        .join('');
+
+      document.getElementById('vodCategoriesGrid').innerHTML = [
+        { title: 'AR | STREAMS', count: 'Arabic', color: '#1f7a52' },
+        { title: 'FR | STREAMS', count: 'French', color: '#2b4c7e' }
+      ]
+        .map((c) => `
+          <button class="cat-card" type="button">
+            <div>
+              <div class="cat-title">${escapeHtml(c.title)}</div>
+              <div class="cat-count">${escapeHtml(c.count)}</div>
+            </div>
+            <div class="cat-icon" style="background:${c.color}; color:#fff;">#</div>
+          </button>`)
+        .join('');
+    }
+
+    window.setLangFilter = function (lang) {
+      state.lang = lang;
+      renderAll();
+    };
+
+    window.deleteChannelByEncoded = function (encodedUrl) {
+      deleteChannelPermanent(decodeURIComponent(encodedUrl), 'Manual delete');
+    };
+
+    async function addAndVerifyStream() {
+      const statusBox = document.getElementById('connectStatus');
+      const name = (document.getElementById('srcName').value || 'Custom Stream').trim();
+      const httpsUrl = normalizeHttps(document.getElementById('srcUrl').value || '');
+
+      if (!httpsUrl) {
+        statusBox.className = 'status-box show';
+        statusBox.textContent = 'Enter a valid HTTPS stream URL.';
+        return;
+      }
+
+      statusBox.className = 'status-box show';
+      statusBox.textContent = 'Checking stream before adding...';
+
+      const alive = await checkStreamAlive(httpsUrl);
+      if (!alive) {
+        statusBox.className = 'status-box show';
+        statusBox.textContent = 'Dead stream — not added.';
+        return;
+      }
+
+      state.deadUrls.delete(httpsUrl);
+      const lang = name.toUpperCase().startsWith('FR') ? 'FR' : 'AR';
+      state.customChannels.unshift({
+        name,
+        lang,
+        group: `${lang} | VERIFIED`,
+        time: 'LIVE',
+        color: '#1f7a52',
+        url: httpsUrl
+      });
+      persistFilterState();
+      statusBox.className = 'status-box show';
+      statusBox.textContent = 'Working stream added & opening...';
+      renderAll();
+      openPlayer(httpsUrl, name, false);
+    }
+
+    function openPlayer(rawUrl, title, useProxyFallback = false) {
+      const url = normalizeHttps(rawUrl);
+      currentPlayingUrl = url;
+      const finalUrl = useProxyFallback ? `/api/proxy?url=${encodeURIComponent(url)}` : url;
+      const overlay = document.getElementById('playerOverlay');
+      const video = document.getElementById('videoEl');
+      const meta = document.getElementById('playerMeta');
+
+      document.getElementById('playerTitle').textContent = title || 'Stream';
+      overlay.classList.add('open');
+
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.muted = true;
+      meta.textContent = (useProxyFallback ? '[Proxy] ' : '[Direct] ') + url;
+
+      video.onerror = () => {
+        if (!useProxyFallback) {
+          meta.textContent = 'Direct failed, retrying via /api/proxy...';
+          openPlayer(url, title, true);
+        } else {
+          meta.textContent = 'Dead stream — auto-deleting...';
+          deleteChannelPermanent(url, 'Playback failed');
+          setTimeout(closePlayer, 900);
+        }
+      };
+
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = finalUrl;
+        video.play()
+          .then(() => {
+            video.muted = false;
+            state.verifiedUrls.add(url);
+            persistFilterState();
+          })
+          .catch(() => {
+            meta.textContent = 'Tap play on video to start: ' + url;
+          });
+      } else if (window.Hls && window.Hls.isSupported()) {
+        hlsInstance = new window.Hls();
+        hlsInstance.loadSource(finalUrl);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          video.play()
+            .then(() => {
+              video.muted = false;
+              state.verifiedUrls.add(url);
+              persistFilterState();
+            })
+            .catch(() => {});
+        });
+        hlsInstance.on(window.Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            if (!useProxyFallback) {
+              openPlayer(url, title, true);
+            } else {
+              deleteChannelPermanent(url, 'HLS fatal error');
+              closePlayer();
+            }
+          }
+        });
+      } else {
+        video.src = finalUrl;
+        video.play().catch(() => {});
+      }
+    }
+
+    function closePlayer() {
+      const video = document.getElementById('videoEl');
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      document.getElementById('playerOverlay').classList.remove('open');
+    }
+
+    function switchTab(tabName) {
+      state.tab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.screen').forEach((s) => {
+        s.classList.toggle('active', s.id === `screen-${tabName}`);
+      });
+      const titles = { live: 'Live TV', vod: 'VOD', search: 'Search', settings: 'Settings' };
+      document.getElementById('screenTitle').textContent = titles[tabName] || 'Riveo';
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.lang-pill').forEach((pill) => {
+      pill.addEventListener('click', () => setLangFilter(pill.dataset.lang));
+    });
+
+    document.getElementById('runFilterBtn').addEventListener('click', () => runDeadChannelDelete(50));
+    document.getElementById('settingsCleanRow').addEventListener('click', () => runDeadChannelDelete(60));
+    document.getElementById('restoreRemovedBtn').addEventListener('click', restoreAllDeleted);
+    document.getElementById('settingsRestoreRow').addEventListener('click', restoreAllDeleted);
+
+    document.getElementById('quickSearchBtn').addEventListener('click', () => {
+      switchTab('search');
+      document.getElementById('searchInput').focus();
+    });
+
+    document.getElementById('serverSwitcherBtn').addEventListener('click', () => {
+      document.getElementById('serversModal').classList.add('open');
+    });
+
+    document.getElementById('openServersRow').addEventListener('click', () => {
+      document.getElementById('serversModal').classList.add('open');
+    });
+
+    document.getElementById('closeServersModal').addEventListener('click', () => {
+      document.getElementById('serversModal').classList.remove('open');
+    });
+
+    document.getElementById('connectBtn').addEventListener('click', addAndVerifyStream);
+    document.getElementById('syncBtn').addEventListener('click', () => fetchAndCleanLists(false));
+    document.getElementById('refreshAutoBtn').addEventListener('click', () => fetchAndCleanLists(false));
+    document.getElementById('settingsSyncRow').addEventListener('click', () => fetchAndCleanLists(false));
+
+    document.getElementById('tabMoviesBtn').addEventListener('click', () => {
+      state.vodMode = 'movies';
+      renderVod();
+    });
+
+    document.getElementById('tabShowsBtn').addEventListener('click', () => {
+      state.vodMode = 'shows';
+      renderVod();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const out = document.getElementById('searchResults');
+      if (!q) {
+        out.innerHTML = `<div class="empty-state"><div style="font-weight:700;">Search working AR &amp; FR channels</div></div>`;
+        return;
+      }
+      const found = allChannels().filter((i) =>
+        (i.name || '').toLowerCase().includes(q) || (i.group || '').toLowerCase().includes(q)
+      );
+      if (!found.length) {
+        out.innerHTML = `<div class="empty-state">No matches found for "${escapeHtml(q)}".</div>`;
+        return;
+      }
+      out.innerHTML = `<div class="card-group">${found.map((item) => `
+        <div class="row-item">
+          <div style="flex:1; min-width:0; cursor:pointer;" data-play-url="${encodeURIComponent(item.url)}" data-play-title="${encodeURIComponent(item.name)}">
+            <div>${escapeHtml(item.name)}</div>
+            <div class="row-sub">${escapeHtml(item.group)}</div>
+          </div>
+          <button class="del-btn" type="button" onclick="deleteChannelByEncoded('${encodeURIComponent(item.url)}')">Del</button>
+        </div>`).join('')}</div>`;
+    });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-play-url]');
+      if (target) {
+        const url = decodeURIComponent(target.getAttribute('data-play-url') || '');
+        const title = decodeURIComponent(target.getAttribute('data-play-title') || 'Stream');
+        openPlayer(url, title, false);
+      }
+    });
+
+    document.getElementById('closePlayerBtn').addEventListener('click', closePlayer);
+    document.getElementById('deleteCurrentBtn').addEventListener('click', () => {
+      if (currentPlayingUrl) {
+        deleteChannelPermanent(currentPlayingUrl, 'Deleted from player');
+        closePlayer();
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    renderAll();
+    fetchAndCleanLists(false);
+  </script>
+</body>
+</html>
