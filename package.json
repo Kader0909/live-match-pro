@@ -1,0 +1,19 @@
+{
+  "name": "daya-v26",
+  "version": "26.1.0",
+  "description": "daya v26.1 - Live TV, M3U Subscription & HTTP/HTTPS Stream Player",
+  "private": true,
+  "scripts": {
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android",
+    "cap:open:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}
