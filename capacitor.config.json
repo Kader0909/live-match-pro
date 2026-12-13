@@ -1,0 +1,9 @@
+{
+  "appId": "com.daya.v26",
+  "appName": "daya v26.1",
+  "webDir": ".",
+  "server": {
+    "url": "https://live-match-pro.vercel.app",
+    "cleartext": true
+  }
+}
