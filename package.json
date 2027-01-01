@@ -1,0 +1,10 @@
+{
+  "name": "live-match-pro",
+  "version": "1.0.9",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "stripe": "^16.12.0"
+  }
+}
