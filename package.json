@@ -1,9 +1,0 @@
-{
-  "name": "tradepulse-vercel",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "firebase-admin": "^13.0.0",
-    "stripe": "^17.0.0"
-  }
-}
