@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06110e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>TradePulse — Signal Broadcast PWA</title>
+  <style>
+    :root {
+      --bg-0: #040c0a;
+      --bg-1: #06110e;
+      --bg-2: #0a1f19;
+      --card: #0d261f;
+      --card-2: #113128;
+      --border: rgba(212, 175, 55, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --gold: #d4af37;
+      --gold-2: #f3d270;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --text: #eef6f2;
+      --muted: #98b2a8;
+      --radius: 16px;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #0d2820 0%, var(--bg-1) 52%, var(--bg-0) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    /* Top Header (iPhone safe-area & wrap safe) */
+    .tv-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding-top: max(6px, env(safe-area-inset-top));
+      background: rgba(4, 12, 10, 0.96);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px 10px;
+      background: linear-gradient(180deg, rgba(10, 31, 25, 0.96), rgba(6, 17, 14, 0.92));
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 210px; }
+
+    /* Attractive 3D Client Monogram Avatar */
+    .brand-emblem {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 28% 22%, rgba(255, 244, 196, 0.45), transparent 48%),
+        linear-gradient(145deg, #174437 0%, #0a2019 55%, #05110d 100%);
+      border: 1.5px solid rgba(243, 210, 112, 0.65);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.55),
+        0 0 18px rgba(212, 175, 55, 0.22),
+        inset 0 2px 3px rgba(255, 255, 255, 0.25),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+      color: var(--gold-2);
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .brand-emblem:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .brand-title { font-weight: 800; font-size: 14.5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+      color: var(--gold-2);
+      background: rgba(212, 175, 55, 0.12);
+    }
+    .badge.pro { color: #052016; background: linear-gradient(135deg, var(--gold), var(--gold-2)); border-color: transparent; }
+    .badge.expired { color: #fecaca; background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.4); }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 0;
+    }
+    .brand-sub-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 215px;
+    }
+
+    /* Live Connection Dot */
+    .conn-dot {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .conn-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25), 0 0 10px rgba(34, 197, 94, 0.9);
+      animation: pulseGreen 2s infinite;
+    }
+    .conn-dot.offline {
+      background: #ef4444;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28), 0 0 10px rgba(239, 68, 68, 0.9);
+      animation: pulseRed 1.4s infinite;
+    }
+    @keyframes pulseGreen {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.18); opacity: 0.78; }
+    }
+    @keyframes pulseRed {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.7; }
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-inline-start: auto; }
+    .lang-switch {
+      display: flex;
+      background: var(--bg-0);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .lang-btn.active { background: var(--gold); color: #07140f; }
+
+    .icon-btn {
+      position: relative;
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .dot-badge {
+      position: absolute;
+      top: -4px; right: -4px;
+      min-width: 17px; height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #07140f;
+      font-size: 10px;
+      font-weight: 900;
+      display: grid; place-items: center;
+    }
+
+    /* Main Content */
+    main { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.active { display: flex; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(13, 38, 31, 0.92), rgba(9, 27, 22, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--gold-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+    /* Pinned Banner */
+    .pinned-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(212, 175, 55, 0.11);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    /* Channel Feed */
+    .feed { display: flex; flex-direction: column; gap: 12px; }
+    .msg-card {
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-card.signal { border-color: rgba(212, 175, 55, 0.36); }
+    .msg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .sig-box {
+      background: var(--bg-1);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .sig-box span { display: block; font-size: 10px; color: var(--muted); }
+    .sig-box strong { font-size: 13.5px; color: var(--text); }
+    .sig-box.tp strong { color: var(--emerald); }
+    .sig-box.sl strong { color: var(--danger); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .status-pill.open { background: var(--emerald-soft); color: var(--emerald); }
+    .status-pill.tp_done { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .status-pill.sl_done { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    .msg-img {
+      width: 100%;
+      max-height: 270px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      cursor: zoom-in;
+    }
+
+    .reactions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .react-btn {
+      border: 1px solid var(--border-soft);
+      background: var(--bg-1);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .react-btn.active { border-color: var(--gold); background: rgba(212, 175, 55, 0.16); }
+
+    /* Lock Overlay for Expired Free */
+    .lock-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.09);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Plans */
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .plan-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .plan-price { font-size: 26px; font-weight: 900; color: var(--gold-2); }
+    .plan-list { margin: 0; padding-inline-start: 18px; color: var(--muted); font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Forms & Buttons */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-0);
+      color: var(--text);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #07140f; }
+    .btn-emerald { background: var(--emerald); color: #04150f; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border-soft); }
+    .btn-danger { background: var(--danger-soft); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
+
+    /* Inbox & Chat */
+    .inbox-item {
+      background: var(--bg-1);
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .inbox-item.unread { border-color: var(--gold); }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--bg-0);
+      border: 1px solid var(--border-soft);
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .bubble.me { align-self: flex-end; background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .bubble.them { align-self: flex-start; background: var(--card); border: 1px solid var(--border-soft); }
+
+    /* Tabs / Operator */
+    .pill-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .pill-tab {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-tab.active { background: var(--gold); color: #07140f; border-color: transparent; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border-soft); text-align: start; }
+    th { color: var(--gold-2); }
+
+    /* Footer & Modern 3D Bottom Nav */
+    .app-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border-soft);
+    }
+    .stealth-trigger {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 4px 6px;
+      cursor: pointer;
+      opacity: 0.72;
+      user-select: none;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 45;
+      background: rgba(5, 15, 12, 0.95);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(212, 175, 55, 0.28);
+      padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .bottom-nav-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 6px;
+      border-radius: 15px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+    .nav-3d-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.45));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .nav-3d-icon svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+    }
+    .nav-btn.active {
+      background: rgba(212, 175, 55, 0.12);
+      border-color: rgba(212, 175, 55, 0.32);
+      color: var(--gold-2);
+    }
+    .nav-btn.active .nav-3d-icon {
+      transform: translateY(-3px) scale(1.06);
+      background: linear-gradient(155deg, rgba(243, 210, 112, 0.28), rgba(16, 185, 129, 0.18));
+      border-color: rgba(243, 210, 112, 0.65);
+      box-shadow: 0 8px 18px rgba(212, 175, 55, 0.28), inset 0 1.5px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Gates & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 9, 7, 0.92);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    .overlay.active { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .error-box {
+      display: none;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 120;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 140;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.active { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 88dvh; border-radius: 12px; }
+
+    @media print {
+      .tv-bar, .bottom-nav, .app-footer, .header-actions, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, .inbox-item, .modal { background: #fff; color: #000; border: 1px solid #ccc; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="tv-bar">
+      <div class="top-header">
+        <div class="brand-row">
+          <div class="brand-emblem" id="brandEmblem" title="Client Monogram">TP</div>
+          <div style="min-width:0;">
+            <div class="brand-title">
+              <span>TradePulse</span>
+              <span class="badge" id="versionBadge">v1.0.5-fb</span>
+              <span class="badge" id="planBadge">FREE</span>
+            </div>
+            <div class="brand-sub" id="userSubtitleWrap">
+              <span class="conn-dot online" id="connDot" title="Online"></span>
+              <span class="brand-sub-text" id="userSubtitle">Not signed in • Online</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="lang-switch">
+            <button class="lang-btn active" data-lang="en" type="button">EN</button>
+            <button class="lang-btn" data-lang="fr" type="button">FR</button>
+            <button class="lang-btn" data-lang="ar" type="button">AR</button>
+          </div>
+          <button class="icon-btn" id="openInboxBtn" type="button" title="Inbox">
+            <span>✉</span>
+            <span class="dot-badge" id="inboxCount">0</span>
+          </button>
+          <button class="icon-btn" id="openSupportBtn" type="button" title="Support Chat">
+            <span>💬</span>
+            <span class="dot-badge" id="supportCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Views -->
+    <main>
+      <!-- SIGNALS VIEW -->
+      <section class="view active" id="view-signals">
+        <div class="pinned-banner" id="pinnedBanner">
+          <div>
+            <strong style="color:var(--gold-2)">PINNED:</strong>
+            <span id="pinnedText">Single-TP manual CFD signals. Respect risk limits.</span>
+          </div>
+          <span class="muted">▲</span>
+        </div>
+        <div class="feed" id="signalsFeed"></div>
+      </section>
+
+      <!-- PLANS VIEW -->
+      <section class="view" id="view-plans">
+        <div class="card">
+          <h2 class="card-title" data-i18n="plansTitle">Subscription Plans</h2>
+          <p class="muted" data-i18n="plansSub">Free includes 1 signal per day for 30 days. Upgrade for 2–5 signals/day.</p>
+          <div class="plans-grid" id="plansGrid"></div>
+        </div>
+      </section>
+
+      <!-- ACCOUNT VIEW -->
+      <section class="view" id="view-account">
+        <div class="card">
+          <h2 class="card-title">
+            <span data-i18n="accountTitle">Account & Preferences</span>
+            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Sign Out</button>
+          </h2>
+          <div id="accountSummary" class="muted"></div>
+          <div class="form-grid" style="margin-top:10px;">
+            <label>First Name <input id="accFirstName" type="text" /></label>
+            <label>Last Name <input id="accLastName" type="text" /></label>
+            <label>Country <select id="accCountry"></select></label>
+            <label>iPhone Ringtone <select id="accRingtone"></select></label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button class="btn btn-gold" id="saveAccountBtn" type="button">Save Profile</button>
+            <button class="btn btn-ghost" id="previewToneBtn" type="button">🔊 Preview Tone</button>
+            <button class="btn btn-ghost" id="reopenGuideBtn" type="button">📘 Welcome & Rules</button>
+            <button class="btn btn-ghost" id="openInvoiceBtn" type="button">🧾 Latest Invoice</button>
+          </div>
+        </div>
+
+        <div class="card" id="inboxCard">
+          <h2 class="card-title">
+            <span>Private Inbox</span>
+            <button class="btn btn-ghost btn-sm" id="markAllReadBtn" type="button">Mark All Read</button>
+          </h2>
+          <div id="inboxList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div class="card" id="supportCard">
+          <h2 class="card-title">
+            <span>Live Support Chat</span>
+            <select id="supportThreadSelect" style="max-width:220px;padding:6px 8px;font-size:12px;"></select>
+          </h2>
+          <div class="chat-box" id="supportChatBox"></div>
+          <div id="cannedRepliesRow" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+            <button class="btn btn-ghost btn-sm canned-btn" data-msg="Hello, how can I help with your subscription?" type="button">Greeting</button>
+            <button class="btn btn-ghost btn-sm canned-btn" data-msg="Your account status and grant have been verified." type="button">Verified</button>
+            <button class="btn btn-ghost btn-sm canned-btn" data-msg="Please check your Private Inbox for the latest receipt." type="button">Inbox</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input id="supportInput" type="text" placeholder="Write a support message..." />
+            <button class="btn btn-emerald" id="sendSupportBtn" type="button">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPERATOR DESK VIEW (Stealth 10-tap + PIN 2026) -->
+      <section class="view" id="view-operator">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Operator Desk</span>
+            <button class="btn btn-danger btn-sm" id="lockOperatorBtn" type="button">Lock Desk</button>
+          </h2>
+          <div class="pill-tabs" id="opTabs">
+            <button class="pill-tab active" data-optab="publish" type="button">Publish</button>
+            <button class="pill-tab" data-optab="grants" type="button">VIP Grants & Team</button>
+            <button class="pill-tab" data-optab="analytics" type="button">Countries & Backup</button>
+          </div>
+        </div>
+
+        <div class="card op-panel" id="op-publish">
+          <h3 class="card-title">Publish Signal / Broadcast</h3>
+          <div class="form-grid">
+            <label>Type
+              <select id="pubType">
+                <option value="signal">Single-TP Signal</option>
+                <option value="post">Broadcast Post</option>
+              </select>
+            </label>
+            <label>Symbol
+              <select id="pubSymbol">
+                <option value="XAUUSD">XAUUSD (Gold)</option>
+                <option value="EURUSD">EURUSD</option>
+                <option value="NAS100USD">NAS100USD</option>
+                <option value="BTCUSD">BTCUSD</option>
+                <option value="ETHUSD">ETHUSD</option>
+              </select>
+            </label>
+            <label>Side
+              <select id="pubSide">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </label>
+            <label>Entry <input id="pubEntry" type="number" step="any" placeholder="2650.0" /></label>
+            <label>Stop Loss (SL) <input id="pubSl" type="number" step="any" placeholder="2638.0" /></label>
+            <label>Take Profit (TP) <input id="pubTp" type="number" step="any" placeholder="2680.0" /></label>
+          </div>
+          <label style="margin-top:10px;">Note / Image
+            <textarea id="pubNote" rows="2" placeholder="Optional commentary..."></textarea>
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;">
+            <input id="pubImage" type="file" accept="image/*" style="max-width:240px;" />
+            <label style="flex-direction:row;align-items:center;gap:6px;margin:0;">
+              <input id="pubPin" type="checkbox" style="width:auto;" /> Pin post
+            </label>
+            <button class="btn btn-gold" id="publishBtn" type="button">Publish Now</button>
+          </div>
+          <div id="opSignalsList" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;"></div>
+        </div>
+
+        <div class="card op-panel" id="op-grants" style="display:none;">
+          <h3 class="card-title">Complimentary Access & Support Team</h3>
+          <div class="form-grid">
+            <label>Registered User <select id="grantUserSelect"></select></label>
+            <label>Grant Duration
+              <select id="grantDuration">
+                <option value="1">1 Day</option>
+                <option value="3">3 Days</option>
+                <option value="7">7 Days</option>
+                <option value="14">14 Days</option>
+                <option value="30">30 Days</option>
+                <option value="custom">Custom Days</option>
+                <option value="lifetime">Lifetime</option>
+              </select>
+            </label>
+            <label id="customDaysWrap" style="display:none;">Custom Days <input id="grantCustomDays" type="number" min="1" value="45" /></label>
+            <label>Support Role <input id="agentRoleInput" type="text" placeholder="Support Specialist" /></label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button class="btn btn-gold" id="grantAccessBtn" type="button">Grant Access</button>
+            <button class="btn btn-emerald" id="assignAgentBtn" type="button">Assign Support Agent</button>
+          </div>
+          <div class="table-wrap" style="margin-top:14px;">
+            <table>
+              <thead>
+                <tr><th>User</th><th>Country</th><th>Plan / Grant</th><th>Agent</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card op-panel" id="op-analytics" style="display:none;">
+          <h3 class="card-title">Top Countries & Inbox Broadcast</h3>
+          <div id="countryStats" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+          <label>Broadcast to All Client Inboxes
+            <textarea id="broadcastMsg" rows="2" placeholder="Update notice or release note..."></textarea>
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button class="btn btn-gold" id="sendBroadcastBtn" type="button">Send to Inboxes</button>
+            <button class="btn btn-ghost" id="exportJsonBtn" type="button">Export JSON Backup</button>
+            <button class="btn btn-ghost" id="importJsonBtn" type="button">Import JSON</button>
+            <input id="importJsonFile" type="file" accept="application/json" style="display:none;" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>TradePulse <span id="footerVersion">v1.0.5-fb</span> • Educational CFD signals only.</span>
+      <button class="stealth-trigger" id="stealthFooterBtn" type="button">OP Desk</button>
+    </footer>
+  </div>
+
+  <!-- Modern 3D Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-view="signals" type="button">
+        <span class="nav-3d-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="gPulse" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fff1b8" />
+                <stop offset="55%" stop-color="#d4af37" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <path d="M3 13h4l2.2-6 4.4 11 2.4-5H21" stroke="url(#gPulse)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="19.5" cy="13" r="2" fill="#f3d270"/>
+          </svg>
+        </span>
+        <span data-i18n="navSignals">Signals</span>
+      </button>
+
+      <button class="nav-btn" data-view="plans" type="button">
+        <span class="nav-3d-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="gGem" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fff3c4" />
+                <stop offset="55%" stop-color="#f3d270" />
+                <stop offset="100%" stop-color="#b48316" />
+              </linearGradient>
+            </defs>
+            <path d="M6.5 4h11L21.5 9.5 12 20.5 2.5 9.5 6.5 4Z" fill="url(#gGem)" fill-opacity="0.28" stroke="url(#gGem)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M2.5 9.5h19M12 20.5 8.5 9.5 12 4l3.5 5.5-3.5 11Z" stroke="url(#gGem)" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span data-i18n="navPlans">Plans</span>
+      </button>
+
+      <button class="nav-btn" data-view="account" type="button">
+        <span class="nav-3d-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="gUser" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#a7f3d0" />
+                <stop offset="55%" stop-color="#10b981" />
+                <stop offset="100%" stop-color="#d4af37" />
+              </linearGradient>
+            </defs>
+            <circle cx="12" cy="8.2" r="4" fill="url(#gUser)" fill-opacity="0.35" stroke="url(#gUser)" stroke-width="2"/>
+            <path d="M4.5 20c0-3.7 3.4-6 7.5-6s7.5 2.3 7.5 6" fill="url(#gUser)" fill-opacity="0.2" stroke="url(#gUser)" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span data-i18n="navAccount">Account</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mandatory Auth Gate -->
+  <div class="overlay" id="authGate">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 class="card-title" style="margin:0;">TradePulse Access</h2>
+        <span class="badge" id="authVersionBadge">v1.0.5-fb</span>
+      </div>
+      <div class="pill-tabs">
+        <button class="pill-tab active" id="tabSignup" type="button">Create Account</button>
+        <button class="pill-tab" id="tabLogin" type="button">Sign In</button>
+      </div>
+
+      <form id="signupForm" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="form-grid">
+          <label>First Name <input id="suFirst" type="text" autocomplete="given-name" required /></label>
+          <label>Last Name <input id="suLast" type="text" autocomplete="family-name" required /></label>
+        </div>
+        <label>Email <input id="suEmail" type="email" autocomplete="email" required /></label>
+        <label>Password <input id="suPass" type="password" autocomplete="new-password" minlength="6" required /></label>
+        <label>Search Country <input id="countrySearch" type="search" placeholder="Filter countries..." /></label>
+        <label>Country <select id="suCountry" required></select></label>
+        <div class="error-box" id="signupErrorBox"></div>
+        <button class="btn btn-gold" id="signupSubmitBtn" type="submit">Continue</button>
+      </form>
+
+      <form id="loginForm" style="display:none;flex-direction:column;gap:10px;">
+        <label>Email <input id="liEmail" type="email" autocomplete="email" required /></label>
+        <label>Password <input id="liPass" type="password" autocomplete="current-password" required /></label>
+        <div class="error-box" id="loginErrorBox"></div>
+        <button class="btn btn-gold" id="loginSubmitBtn" type="submit">Sign In</button>
+        <button class="btn btn-ghost btn-sm" id="resetPassBtn" type="button">Forgot Password (Send Reset Email)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mandatory Onboarding Modal -->
+  <div class="overlay" id="onboardingModal">
+    <div class="modal">
+      <h2 class="card-title">Welcome to TradePulse</h2>
+      <p class="muted" id="onboardingGreeting"></p>
+      <div class="inbox-item">
+        <strong>Free Plan Rule (30 Days)</strong>
+        <span class="muted">You receive 1 signal per day for 30 days. After 30 days, trading signals lock until you upgrade to 1 Semaine (15€) or 1 Mois (50€) for 2–5 signals/day.</span>
+      </div>
+      <div class="inbox-item">
+        <strong>Practical Risk Rules</strong>
+        <span class="muted">Always use the published Stop Loss (SL), never over-leverage, and treat signals as educational references.</span>
+      </div>
+      <label style="flex-direction:row;align-items:center;gap:8px;margin:0;">
+        <input id="ackRulesCheck" type="checkbox" style="width:auto;" />
+        <span>I have read and understood the 30-day free rule and risk terms.</span>
+      </label>
+      <button class="btn btn-emerald" id="confirmOnboardingBtn" type="button">Enter Channel</button>
+    </div>
+  </div>
+
+  <!-- Operator PIN Modal -->
+  <div class="overlay" id="pinModal">
+    <div class="modal" style="max-width:380px;">
+      <h2 class="card-title">Operator Desk PIN</h2>
+      <p class="muted">Enter your 4-digit PIN to unlock Operator Desk.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-gold" id="submitPinBtn" type="button" style="flex:1;">Unlock</button>
+        <button class="btn btn-ghost" id="cancelPinBtn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div class="overlay" id="checkoutModal">
+    <div class="modal" style="max-width:420px;">
+      <h2 class="card-title" id="checkoutTitle">Checkout</h2>
+      <p class="muted" id="checkoutDesc"></p>
+      <label>Cardholder Name <input id="cardName" type="text" placeholder="Full name" /></label>
+      <label>Card Number <input id="cardNumber" type="text" inputmode="numeric" placeholder="4242 •••• •••• 4242" /></label>
+      <div class="form-grid">
+        <label>Expiry <input id="cardExp" type="text" placeholder="12/29" /></label>
+        <label>CVC <input id="cardCvc" type="text" inputmode="numeric" placeholder="123" /></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="btn btn-gold" id="confirmPayBtn" type="button" style="flex:1;">Confirm & Issue Invoice</button>
+        <button class="btn btn-ghost" id="closeCheckoutBtn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoice Modal -->
+  <div class="overlay" id="invoiceModal">
+    <div class="modal">
+      <h2 class="card-title">Digital Invoice</h2>
+      <div id="invoiceContent" class="inbox-item"></div>
+      <div style="display:flex;gap:8px;" class="no-print">
+        <button class="btn btn-gold" id="printInvoiceBtn" type="button" style="flex:1;">Print / Save PDF</button>
+        <button class="btn btn-ghost" id="closeInvoiceBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="Preview" />
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      onSnapshot, query, orderBy, limit, addDoc
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const APP_VERSION = 'v1.0.5-fb';
+    const OPERATOR_PIN = '2026';
+    const STORAGE_KEY = 'tradepulse_state_v1';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-He7MYwobT1xyNXgvkVpf7R5tXK8gSvQ",
+      authDomain: "tradepulse-805b2.firebaseapp.com",
+      projectId: "tradepulse-805b2",
+      storageBucket: "tradepulse-805b2.firebasestorage.app",
+      messagingSenderId: "923996927897",
+      appId: "1:923996927897:web:62fbf127f01d661f200508",
+      measurementId: "G-HK29ZS0XR8"
+    };
+
+    const firebaseEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUid = null;
+    let authInitialized = false;
+    let onboardingDismissedThisSession = false;
+    let unsubs = [];
+    let isOnline = navigator.onLine;
+
+    if (firebaseEnabled) {
+      const app = initializeApp(firebaseConfig);
+      fbAuth = getAuth(app);
+      fbDb = getFirestore(app);
+    }
+
+    const COUNTRIES = [
+      { code: 'AF', name: 'Afghanistan', flag: '🇦🇫' }, { code: 'AL', name: 'Albania', flag: '🇦🇱' },
+      { code: 'DZ', name: 'Algeria', flag: '🇩🇿' }, { code: 'AD', name: 'Andorra', flag: '🇦🇩' },
+      { code: 'AO', name: 'Angola', flag: '🇦🇴' }, { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
+      { code: 'AM', name: 'Armenia', flag: '🇦🇲' }, { code: 'AU', name: 'Australia', flag: '🇦🇺' },
+      { code: 'AT', name: 'Austria', flag: '🇦🇹' }, { code: 'AZ', name: 'Azerbaijan', flag: '🇦🇿' },
+      { code: 'BH', name: 'Bahrain', flag: '🇧🇭' }, { code: 'BD', name: 'Bangladesh', flag: '🇧🇩' },
+      { code: 'BE', name: 'Belgium', flag: '🇧🇪' }, { code: 'BR', name: 'Brazil', flag: '🇧🇷' },
+      { code: 'CA', name: 'Canada', flag: '🇨🇦' }, { code: 'CL', name: 'Chile', flag: '🇨🇱' },
+      { code: 'CN', name: 'China', flag: '🇨🇳' }, { code: 'CO', name: 'Colombia', flag: '🇨🇴' },
+      { code: 'HR', name: 'Croatia', flag: '🇭🇷' }, { code: 'CY', name: 'Cyprus', flag: '🇨🇾' },
+      { code: 'CZ', name: 'Czechia', flag: '🇨🇿' }, { code: 'DK', name: 'Denmark', flag: '🇩🇰' },
+      { code: 'EG', name: 'Egypt', flag: '🇪🇬' }, { code: 'EE', name: 'Estonia', flag: '🇪🇪' },
+      { code: 'FI', name: 'Finland', flag: '🇫🇮' }, { code: 'FR', name: 'France', flag: '🇫🇷' },
+      { code: 'DE', name: 'Germany', flag: '🇩🇪' }, { code: 'GR', name: 'Greece', flag: '🇬🇷' },
+      { code: 'HU', name: 'Hungary', flag: '🇭🇺' }, { code: 'IN', name: 'India', flag: '🇮🇳' },
+      { code: 'ID', name: 'Indonesia', flag: '🇮🇩' }, { code: 'IQ', name: 'Iraq', flag: '🇮🇶' },
+      { code: 'IE', name: 'Ireland', flag: '🇮🇪' }, { code: 'IT', name: 'Italy', flag: '🇮🇹' },
+      { code: 'JP', name: 'Japan', flag: '🇯🇵' }, { code: 'JO', name: 'Jordan', flag: '🇯🇴' },
+      { code: 'KW', name: 'Kuwait', flag: '🇰🇼' }, { code: 'LB', name: 'Lebanon', flag: '🇱🇧' },
+      { code: 'LY', name: 'Libya', flag: '🇱🇾' }, { code: 'LU', name: 'Luxembourg', flag: '🇱🇺' },
+      { code: 'MY', name: 'Malaysia', flag: '🇲🇾' }, { code: 'MA', name: 'Morocco', flag: '🇲🇦' },
+      { code: 'NL', name: 'Netherlands', flag: '🇳🇱' }, { code: 'NZ', name: 'New Zealand', flag: '🇳🇿' },
+      { code: 'NG', name: 'Nigeria', flag: '🇳🇬' }, { code: 'NO', name: 'Norway', flag: '🇳🇴' },
+      { code: 'OM', name: 'Oman', flag: '🇴🇲' }, { code: 'PK', name: 'Pakistan', flag: '🇵🇰' },
+      { code: 'PS', name: 'Palestine', flag: '🇵🇸' }, { code: 'PL', name: 'Poland', flag: '🇵🇱' },
+      { code: 'PT', name: 'Portugal', flag: '🇵🇹' }, { code: 'QA', name: 'Qatar', flag: '🇶🇦' },
+      { code: 'RO', name: 'Romania', flag: '🇷🇴' }, { code: 'SA', name: 'Saudi Arabia', flag: '🇸🇦' },
+      { code: 'SN', name: 'Senegal', flag: '🇸🇳' }, { code: 'SG', name: 'Singapore', flag: '🇸🇬' },
+      { code: 'ZA', name: 'South Africa', flag: '🇿🇦' }, { code: 'KR', name: 'South Korea', flag: '🇰🇷' },
+      { code: 'ES', name: 'Spain', flag: '🇪🇸' }, { code: 'SE', name: 'Sweden', flag: '🇸🇪' },
+      { code: 'CH', name: 'Switzerland', flag: '🇨🇭' }, { code: 'TN', name: 'Tunisia', flag: '🇹🇳' },
+      { code: 'TR', name: 'Turkey', flag: '🇹🇷' }, { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪' },
+      { code: 'GB', name: 'United Kingdom', flag: '🇬🇧' }, { code: 'US', name: 'United States', flag: '🇺🇸' }
+    ];
+
+    const RINGTONES = [
+      { id: 'opening', label: '01 • Opening (iPhone Classic)', type: 'triangle', notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5], step: 0.13 },
+      { id: 'marimba', label: '02 • Marimba', type: 'sine', notes: [440, 554.37, 659.25, 880, 659.25, 880], step: 0.12 },
+      { id: 'reflection', label: '03 • Reflection', type: 'sine', notes: [392, 493.88, 587.33, 783.99, 659.25], step: 0.18 },
+      { id: 'radar', label: '04 • Radar', type: 'sine', notes: [880, 0, 880, 0, 880, 0, 1174.66], step: 0.09 },
+      { id: 'apex', label: '05 • Apex', type: 'triangle', notes: [329.63, 493.88, 659.25, 987.77], step: 0.14 },
+      { id: 'beacon', label: '06 • Beacon', type: 'sine', notes: [587.33, 880, 587.33, 1174.66], step: 0.15 },
+      { id: 'bulletin', label: '07 • Bulletin', type: 'square', notes: [523.25, 523.25, 783.99, 659.25], step: 0.11 },
+      { id: 'by_the_seaside', label: '08 • By the Seaside', type: 'sine', notes: [349.23, 440, 523.25, 698.46, 523.25], step: 0.17 },
+      { id: 'chimes', label: '09 • Chimes', type: 'triangle', notes: [659.25, 783.99, 987.77, 1318.51], step: 0.14 },
+      { id: 'circuit', label: '10 • Circuit', type: 'sawtooth', notes: [440, 659.25, 440, 880], step: 0.1 },
+      { id: 'constellation', label: '11 • Constellation', type: 'sine', notes: [587.33, 740, 880, 1174.66], step: 0.16 },
+      { id: 'cosmic', label: '12 • Cosmic', type: 'triangle', notes: [293.66, 440, 587.33, 880, 587.33], step: 0.15 },
+      { id: 'crates', label: '13 • Crates', type: 'square', notes: [392, 523.25, 587.33, 783.99], step: 0.12 },
+      { id: 'presto', label: '14 • Presto', type: 'triangle', notes: [698.46, 880, 1046.5, 1396.91, 1046.5], step: 0.085 },
+      { id: 'playtime', label: '15 • Playtime', type: 'sine', notes: [523.25, 659.25, 523.25, 783.99, 659.25], step: 0.11 },
+      { id: 'radiate', label: '16 • Radiate', type: 'sine', notes: [440, 587.33, 740, 880, 1174.66], step: 0.13 },
+      { id: 'ripples', label: '17 • Ripples', type: 'sine', notes: [329.63, 392, 493.88, 659.25, 783.99], step: 0.16 },
+      { id: 'sencha', label: '18 • Sencha', type: 'triangle', notes: [466.16, 587.33, 698.46, 932.33], step: 0.14 },
+      { id: 'signal', label: '19 • Signal', type: 'square', notes: [783.99, 0, 783.99, 1046.5], step: 0.1 },
+      { id: 'silk', label: '20 • Silk', type: 'sine', notes: [392, 440, 587.33, 659.25, 880], step: 0.19 },
+      { id: 'slow_rise', label: '21 • Slow Rise', type: 'sine', notes: [261.63, 329.63, 392, 523.25, 659.25], step: 0.22 },
+      { id: 'staccato', label: '22 • Staccato', type: 'triangle', notes: [659.25, 0, 659.25, 0, 880, 1046.5], step: 0.08 },
+      { id: 'summit', label: '23 • Summit', type: 'triangle', notes: [440, 659.25, 880, 1318.51], step: 0.15 },
+      { id: 'twinkle', label: '24 • Twinkle', type: 'sine', notes: [783.99, 1046.5, 1174.66, 1567.98], step: 0.12 },
+      { id: 'uplift', label: '25 • Uplift', type: 'triangle', notes: [349.23, 523.25, 698.46, 880, 1046.5], step: 0.13 },
+      { id: 'waves', label: '26 • Waves', type: 'sine', notes: [293.66, 369.99, 440, 587.33, 440], step: 0.18 },
+      { id: 'note', label: '27 • Note (SMS Classic)', type: 'triangle', notes: [783.99, 1046.5], step: 0.14 },
+      { id: 'aurora', label: '28 • Aurora', type: 'sine', notes: [523.25, 698.46, 880, 1046.5, 1396.91], step: 0.15 },
+      { id: 'bamboo', label: '29 • Bamboo', type: 'triangle', notes: [440, 523.25, 659.25, 523.25, 783.99], step: 0.12 },
+      { id: 'chord', label: '30 • Chord', type: 'sine', notes: [261.63, 329.63, 392, 523.25], step: 0.16 },
+      { id: 'circles', label: '31 • Circles', type: 'sine', notes: [587.33, 783.99, 987.77, 783.99, 587.33], step: 0.14 },
+      { id: 'complete', label: '32 • Complete', type: 'triangle', notes: [523.25, 659.25, 783.99, 1046.5], step: 0.13 },
+      { id: 'hello', label: '33 • Hello', type: 'sine', notes: [659.25, 523.25, 783.99, 1046.5], step: 0.12 },
+      { id: 'input', label: '34 • Input', type: 'sine', notes: [880, 659.25], step: 0.11 },
+      { id: 'keys', label: '35 • Keys', type: 'triangle', notes: [493.88, 659.25, 783.99, 987.77], step: 0.11 },
+      { id: 'popcorn', label: '36 • Popcorn', type: 'square', notes: [587.33, 523.25, 587.33, 392, 440, 587.33, 293.66], step: 0.09 },
+      { id: 'synth', label: '37 • Synth', type: 'sawtooth', notes: [440, 554.37, 659.25, 880], step: 0.11 },
+      { id: 'tritone', label: '38 • Tritone', type: 'sine', notes: [523.25, 739.99], step: 0.22 }
+    ];
+
+    const PLANS = [
+      { id: 'free', name: 'Gratuit', price: '0€', quota: '1 signal / day (30 days)', perks: ['First 30 days included', 'Single-TP signal alerts', 'Private inbox & guide'] },
+      { id: 'week', name: '1 Semaine', price: '15€', quota: '2–5 signals / day', perks: ['7 days full access', 'Priority TP/SL alerts', 'Printable invoice'] },
+      { id: 'month', name: '1 Mois', price: '50€', quota: '2–5 signals / day', perks: ['30 days full access', 'Priority TP/SL alerts', 'Direct support chat'] }
+    ];
+
+    const I18N = {
+      en: { dir: 'ltr', navSignals: 'Signals', navPlans: 'Plans', navAccount: 'Account', plansTitle: 'Subscription Plans', plansSub: 'Free includes 1 signal per day for 30 days. Upgrade for 2–5 signals/day.', accountTitle: 'Account & Preferences' },
+      fr: { dir: 'ltr', navSignals: 'Signaux', navPlans: 'Offres', navAccount: 'Compte', plansTitle: 'Formules d’abonnement', plansSub: 'Gratuit : 1 signal/jour pendant 30 jours. Passez à 2–5 signaux/jour.', accountTitle: 'Compte & Préférences' },
+      ar: { dir: 'rtl', navSignals: 'التوصيات', navPlans: 'الخطط', navAccount: 'الحساب', plansTitle: 'خطط الاشتراك', plansSub: 'الخطة المجانية: توصية واحدة يومياً لمدة 30 يوماً. الترقية تمنح 2–5 توصيات.', accountTitle: 'الحساب والتفضيلات' }
+    };
+
+    const defaultState = () => {
+      const now = Date.now();
+      return {
+        version: APP_VERSION,
+        lang: 'en',
+        currentUserEmail: null,
+        operatorUnlocked: false,
+        pendingPlan: null,
+        users: [],
+        messages: [
+          {
+            id: 'm-1',
+            kind: 'signal',
+            symbol: 'XAUUSD',
+            side: 'BUY',
+            entry: 2655.0,
+            sl: 2642.0,
+            tp: 2682.0,
+            status: 'open',
+            notified: false,
+            pinned: true,
+            note: 'London/NY overlap watch. Single TP target.',
+            image: '',
+            createdAt: now - 3600000,
+            reactions: { '👍': 4, '🔥': 2, '🎯': 1 }
+          }
+        ],
+        inboxes: {},
+        invoices: {},
+        supportThreads: {}
+      };
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed);
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let stealthTapCount = 0;
+    let stealthTapTimer = null;
+    let audioCtx = null;
+
+    function saveState() {
+      state.version = APP_VERSION;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function showError(boxId, msg) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function clearError(boxId) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.textContent = '';
+      box.style.display = 'none';
+    }
+
+    function getCurrentUser() {
+      const cur = (state.currentUserEmail || '').toLowerCase();
+      if (!cur) return null;
+      return state.users.find(u => (u.email || '').toLowerCase() === cur) || { email: cur };
+    }
+
+    function getClientMonogram(user) {
+      const first = (user?.firstName || '').trim();
+      const last = (user?.lastName || '').trim();
+      const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+      if (initials) return initials;
+      const emailPrefix = (user?.email || '').split('@')[0] || '';
+      if (emailPrefix.length >= 2) return emailPrefix.slice(0, 2).toUpperCase();
+      return 'TP';
+    }
+
+    function updateConnectionStatus() {
+      const dot = document.getElementById('connDot');
+      const active = Boolean(navigator.onLine);
+      isOnline = active;
+      dot.className = 'conn-dot ' + (active ? 'online' : 'offline');
+      dot.title = active ? 'Connected' : 'Disconnected';
+    }
+
+    function getUserAccess(user) {
+      if (!user) return { label: 'FREE', isPro: false, expired: false };
+      const now = Date.now();
+      if (user.grant) {
+        if (user.grant.lifetime || (user.grant.expiresAt && user.grant.expiresAt > now)) {
+          return { label: user.grant.lifetime ? 'LIFETIME' : 'GRANTED', isPro: true, expired: false };
+        }
+      }
+      if (user.planExpiresAt && user.planExpiresAt > now) {
+        return { label: user.planName || 'PRO', isPro: true, expired: false };
+      }
+      const freeDays = 30 * 86400000;
+      const expired = (now - (user.createdAt || now)) > freeDays;
+      return { label: expired ? 'EXPIRED' : 'FREE', isPro: false, expired };
+    }
+
+    function pushInbox(email, title, body, meta = '') {
+      const key = (email || '').toLowerCase();
+      state.inboxes[key] = state.inboxes[key] || [];
+      const item = {
+        id: 'in-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title, body, meta, read: false, at: Date.now()
+      };
+      state.inboxes[key].unshift(item);
+      if (firebaseEnabled && fbDb) {
+        addDoc(collection(fbDb, 'inboxes'), { email: key, ...item }).catch(() => {});
+      }
+    }
+
+    function ensureSupportThread(email) {
+      const key = (email || '').toLowerCase();
+      if (!state.supportThreads[key]) {
+        state.supportThreads[key] = [
+          { sender: 'Support Desk', role: 'agent', text: 'Welcome to TradePulse support. How can we help?', at: Date.now() }
+        ];
+      }
+    }
+
+    function playTone(toneId) {
+      const tone = RINGTONES.find(r => r.id === toneId) || RINGTONES[0];
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+        const startAt = audioCtx.currentTime + 0.02;
+        const step = tone.step || 0.14;
+        tone.notes.forEach((freq, idx) => {
+          if (!freq) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t0 = startAt + idx * step;
+          const dur = Math.max(0.08, step * 1.15);
+          osc.type = tone.type || 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(0.09, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        });
+      } catch {}
+    }
+
+    function populateCountries(selectEl, filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      const prev = selectEl.value;
+      const list = COUNTRIES.filter(c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q));
+      selectEl.innerHTML = list.map(c => `<option value="${c.code}">${c.flag} ${c.name} (${c.code})</option>`).join('');
+      if (prev && list.some(c => c.code === prev)) selectEl.value = prev;
+      else if (list.some(c => c.code === 'FR')) selectEl.value = 'FR';
+    }
+
+    function populateRingtones() {
+      const sel = document.getElementById('accRingtone');
+      sel.innerHTML = RINGTONES.map(r => `<option value="${r.id}">${r.label.trim()}</option>`).join('');
+    }
+
+    function applyLang() {
+      const dict = I18N[state.lang] || I18N.en;
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = dict.dir;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === state.lang));
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.dataset.i18n;
+        if (dict[k]) el.textContent = dict[k];
+      });
+    }
+
+    function renderFeed() {
+      const user = getCurrentUser();
+      const access = getUserAccess(user);
+      const pinned = state.messages.find(m => m.pinned) || state.messages[0];
+      document.getElementById('pinnedText').textContent = pinned
+        ? (pinned.kind === 'signal' ? `${pinned.symbol} ${pinned.side} @ ${pinned.entry} • TP ${pinned.tp}` : pinned.note)
+        : 'Single-TP manual CFD signals. Respect risk limits.';
+
+      const feed = document.getElementById('signalsFeed');
+      feed.innerHTML = state.messages.map(m => {
+        const isLocked = m.kind === 'signal' && access.expired && !state.operatorUnlocked;
+        const reactHtml = ['👍', '🔥', '🎯'].map(e => {
+          const c = m.reactions?.[e] || 0;
+          return `<button class="react-btn" data-react="${m.id}|${e}" type="button">${e} ${c}</button>`;
+        }).join('');
+
+        if (m.kind === 'post') {
+          return `
+            <article class="msg-card">
+              <div class="msg-top"><span>Broadcast</span><span>${new Date(m.createdAt || Date.now()).toLocaleTimeString()}</span></div>
+              <div>${m.note || ''}</div>
+              ${m.image ? `<img class="msg-img" src="${m.image}" alt="Attachment" />` : ''}
+              <div class="reactions">${reactHtml}</div>
+            </article>`;
+        }
+
+        const pillClass = m.status === 'tp_done' ? 'tp_done' : (m.status === 'sl_done' ? 'sl_done' : 'open');
+        const pillText = m.status === 'tp_done' ? 'TP DONE' : (m.status === 'sl_done' ? 'SL DONE' : 'ACTIVE');
+
+        return `
+          <article class="msg-card signal">
+            <div class="msg-top">
+              <strong>${m.symbol} • ${m.side}</strong>
+              <span class="status-pill ${pillClass}">${pillText}</span>
+            </div>
+            ${isLocked ? `
+              <div class="lock-box">
+                <strong>30-Day Free Period Ended</strong>
+                <span class="muted">Upgrade to 1 Semaine (15€) or 1 Mois (50€) to unlock trading signals.</span>
+                <button class="btn btn-gold btn-sm go-plans-btn" type="button">View Plans</button>
+              </div>` : `
+              <div class="sig-grid">
+                <div class="sig-box"><span>Entry</span><strong>${m.entry}</strong></div>
+                <div class="sig-box sl"><span>SL</span><strong>${m.sl}</strong></div>
+                <div class="sig-box tp"><span>TP</span><strong>${m.tp}</strong></div>
+              </div>
+              ${m.note ? `<div class="muted">${m.note}</div>` : ''}
+              ${m.image ? `<img class="msg-img" src="${m.image}" alt="Signal chart" />` : ''}`
+            }
+            <div class="reactions">${reactHtml}</div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderPlans() {
+      const user = getCurrentUser();
+      const access = getUserAccess(user);
+      document.getElementById('plansGrid').innerHTML = PLANS.map(p => `
+        <div class="plan-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${p.name}</strong>
+            <span class="badge">${p.quota}</span>
+          </div>
+          <div class="plan-price">${p.price}</div>
+          <ul class="plan-list">${p.perks.map(x => `<li>${x}</li>`).join('')}</ul>
+          ${p.id === 'free'
+            ? `<button class="btn btn-ghost" disabled type="button">${access.label === 'FREE' ? 'Current Plan' : 'Included'}</button>`
+            : `<button class="btn btn-gold checkout-btn" data-plan="${p.id}" type="button">Select ${p.name}</button>`
+          }
+        </div>
+      `).join('');
+    }
+
+    function renderAccountAndInbox() {
+      const user = getCurrentUser();
+      updateConnectionStatus();
+      const statusText = isOnline ? 'Online' : 'Offline';
+      const emblem = document.getElementById('brandEmblem');
+
+      if (!user || !user.email) {
+        emblem.textContent = 'TP';
+        document.getElementById('userSubtitle').textContent = `Not signed in • ${statusText}`;
+        return;
+      }
+
+      emblem.textContent = getClientMonogram(user);
+      const access = getUserAccess(user);
+      const country = COUNTRIES.find(c => c.code === user.country);
+      const namePart = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+      document.getElementById('userSubtitle').textContent = `${namePart} • ${country ? country.flag + ' ' + country.code : (user.country || 'FR')} • ${statusText}`;
+      const badge = document.getElementById('planBadge');
+      badge.textContent = access.label;
+      badge.className = 'badge ' + (access.isPro ? 'pro' : (access.expired ? 'expired' : ''));
+
+      document.getElementById('accountSummary').innerHTML = `
+        Email: <strong>${user.email}</strong> • Status: <strong>${access.label}</strong>
+        ${user.isAgent ? ` • Support Agent (<em>${user.agentRole || 'Agent'}</em>)` : ''}
+      `;
+      document.getElementById('accFirstName').value = user.firstName || '';
+      document.getElementById('accLastName').value = user.lastName || '';
+      document.getElementById('accCountry').value = user.country || 'FR';
+      document.getElementById('accRingtone').value = RINGTONES.some(r => r.id === user.ringtone) ? user.ringtone : 'opening';
+
+      const inbox = state.inboxes[(user.email || '').toLowerCase()] || [];
+      const unread = inbox.filter(i => !i.read).length;
+      document.getElementById('inboxCount').textContent = unread;
+      document.getElementById('inboxList').innerHTML = inbox.length ? inbox.map(i => `
+        <div class="inbox-item ${i.read ? '' : 'unread'}" data-inbox-id="${i.id}">
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <strong>${i.title}</strong>
+            <span class="muted">${new Date(i.at || Date.now()).toLocaleDateString()}</span>
+          </div>
+          <div class="muted">${i.body}</div>
+          ${i.meta ? `<div style="font-size:11px;color:var(--gold-2);">${i.meta}</div>` : ''}
+        </div>
+      `).join('') : '<div class="muted">No messages yet.</div>';
+    }
+
+    function renderSupport() {
+      const user = getCurrentUser();
+      if (!user || !user.email) return;
+      const uEmail = user.email.toLowerCase();
+      ensureSupportThread(uEmail);
+      const sel = document.getElementById('supportThreadSelect');
+      const canManage = state.operatorUnlocked || Boolean(user.isAgent);
+      sel.style.display = canManage ? 'inline-block' : 'none';
+      document.getElementById('cannedRepliesRow').style.display = canManage ? 'flex' : 'none';
+
+      const emails = canManage ? Array.from(new Set([...state.users.map(u => (u.email || '').toLowerCase()).filter(Boolean), uEmail])) : [uEmail];
+      sel.innerHTML = emails.map(e => `<option value="${e}">${e}</option>`).join('');
+      if (!sel.value) sel.value = uEmail;
+      const activeEmail = canManage ? (sel.value || uEmail).toLowerCase() : uEmail;
+      ensureSupportThread(activeEmail);
+
+      const thread = state.supportThreads[activeEmail] || [];
+      document.getElementById('supportCount').textContent = thread.length;
+      document.getElementById('supportChatBox').innerHTML = thread.map(b => `
+        <div class="bubble ${(b.sender || '').toLowerCase() === uEmail ? 'me' : 'them'}">
+          <div style="font-size:10.5px;color:var(--gold-2);margin-bottom:2px;">${b.sender}</div>
+          <div>${b.text}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderOperator() {
+      if (!state.operatorUnlocked) return;
+      document.getElementById('opSignalsList').innerHTML = state.messages.map(m => `
+        <div class="inbox-item" style="flex-direction:row;justify-content:space-between;align-items:center;">
+          <div><strong>${m.kind === 'signal' ? `${m.symbol} ${m.side} (${m.status})` : 'Post'}</strong> <span class="muted">${m.note || ''}</span></div>
+          <div style="display:flex;gap:6px;">
+            ${m.kind === 'signal' ? `<button class="btn btn-emerald btn-sm op-mark" data-id="${m.id}|tp_done" type="button">TP DONE</button><button class="btn btn-danger btn-sm op-mark" data-id="${m.id}|sl_done" type="button">SL DONE</button>` : ''}
+            <button class="btn btn-ghost btn-sm op-del" data-id="${m.id}" type="button">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      const grantSel = document.getElementById('grantUserSelect');
+      grantSel.innerHTML = state.users.map(u => `<option value="${u.email}">${u.firstName || ''} ${u.lastName || ''} (${u.email})</option>`).join('');
+
+      document.getElementById('usersTableBody').innerHTML = state.users.map(u => {
+        const acc = getUserAccess(u);
+        return `
+          <tr>
+            <td>${u.firstName || ''} ${u.lastName || ''}<br><span class="muted">${u.email}</span></td>
+            <td>${u.country || 'FR'}</td>
+            <td>${acc.label}</td>
+            <td>${u.isAgent ? (u.agentRole || 'Agent') : '—'}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm revoke-grant" data-email="${u.email}" type="button">Revoke</button>
+              <button class="btn btn-ghost btn-sm toggle-agent" data-email="${u.email}" type="button">${u.isAgent ? 'Remove Agent' : 'Agent'}</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const counts = {};
+      for (const u of state.users) {
+        const c = u.country || 'FR';
+        counts[c] = (counts[c] || 0) + 1;
+      }
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('countryStats').innerHTML = sorted.length
+        ? sorted.map(([code, n]) => `<div class="inbox-item" style="flex-direction:row;justify-content:space-between;"><strong>${code}</strong><span>${n}</span></div>`).join('')
+        : '<div class="muted">No users yet.</div>';
+    }
+
+    function switchView(viewName) {
+      if (viewName === 'operator' && !state.operatorUnlocked) {
+        document.getElementById('pinModal').classList.add('active');
+        document.getElementById('pinInput').focus();
+        return;
+      }
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewName));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+      if (viewName === 'operator') renderOperator();
+    }
+
+    function syncGates() {
+      const user = getCurrentUser();
+      const authGate = document.getElementById('authGate');
+      const onboarding = document.getElementById('onboardingModal');
+      if (!user || !user.email) {
+        authGate.classList.add('active');
+        onboarding.classList.remove('active');
+        return;
+      }
+      authGate.classList.remove('active');
+      if (!user.onboardingAck && !onboardingDismissedThisSession) {
+        document.getElementById('onboardingGreeting').textContent = `Welcome ${user.firstName || ''} ${user.lastName || ''} (${user.country || 'FR'}).`;
+        onboarding.classList.add('active');
+      } else {
+        onboarding.classList.remove('active');
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('versionBadge').textContent = APP_VERSION;
+      document.getElementById('footerVersion').textContent = APP_VERSION;
+      document.getElementById('authVersionBadge').textContent = APP_VERSION;
+      updateConnectionStatus();
+      applyLang();
+      renderFeed();
+      renderPlans();
+      renderAccountAndInbox();
+      renderSupport();
+      renderOperator();
+      syncGates();
+    }
+
+    function startFirebaseListeners(email) {
+      unsubs.forEach(fn => fn());
+      unsubs = [];
+      if (!firebaseEnabled || !fbDb) return;
+
+      unsubs.push(onSnapshot(query(collection(fbDb, 'signals'), orderBy('createdAt', 'desc'), limit(100)), snap => {
+        updateConnectionStatus();
+        if (!snap.empty) {
+          state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveState();
+          renderFeed();
+          renderOperator();
+        }
+      }, () => {
+        const dot = document.getElementById('connDot');
+        dot.className = 'conn-dot offline';
+      }));
+
+      unsubs.push(onSnapshot(collection(fbDb, 'users'), snap => {
+        if (!snap.empty) {
+          const remoteUsers = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+          state.users = remoteUsers.map(ru => {
+            const localMatch = state.users.find(lu => (lu.email || '').toLowerCase() === (ru.email || '').toLowerCase());
+            if (localMatch && localMatch.onboardingAck && ru.onboardingAck === undefined) {
+              return Object.assign({ onboardingAck: true }, ru);
+            }
+            return ru;
+          });
+          saveState();
+          renderAccountAndInbox();
+          renderOperator();
+          syncGates();
+        }
+      }, () => {}));
+
+      unsubs.push(onSnapshot(collection(fbDb, 'inboxes'), snap => {
+        const grouped = {};
+        snap.docs.forEach(d => {
+          const item = { id: d.id, ...d.data() };
+          const key = (item.email || '').toLowerCase();
+          if (!key) return;
+          grouped[key] = grouped[key] || [];
+          grouped[key].push(item);
+        });
+        Object.keys(grouped).forEach(k => grouped[k].sort((a, b) => (b.at || 0) - (a.at || 0)));
+        state.inboxes = Object.assign(state.inboxes, grouped);
+        saveState();
+        renderAccountAndInbox();
+      }, () => {}));
+
+      unsubs.push(onSnapshot(collection(fbDb, 'supportThreads'), snap => {
+        const threads = {};
+        snap.docs.forEach(d => {
+          const data = d.data();
+          const key = (data.threadEmail || '').toLowerCase();
+          if (key && Array.isArray(data.messages)) threads[key] = data.messages;
+        });
+        state.supportThreads = Object.assign(state.supportThreads, threads);
+        saveState();
+        renderSupport();
+      }, () => {}));
+
+      if (email) ensureSupportThread(email);
+    }
+
+    function triggerStealthTap() {
+      stealthTapCount += 1;
+      clearTimeout(stealthTapTimer);
+      stealthTapTimer = setTimeout(() => { stealthTapCount = 0; }, 2600);
+      if (stealthTapCount >= 10) {
+        stealthTapCount = 0;
+        if (state.operatorUnlocked) {
+          switchView('operator');
+        } else {
+          document.getElementById('pinModal').classList.add('active');
+          document.getElementById('pinInput').value = '';
+          document.getElementById('pinInput').focus();
+        }
+      }
+    }
+
+    // Online / Offline listeners
+    window.addEventListener('online', () => { renderAccountAndInbox(); toast('Connected'); });
+    window.addEventListener('offline', () => { renderAccountAndInbox(); toast('Disconnected'); });
+
+    // Event Wiring
+    document.getElementById('stealthFooterBtn').addEventListener('click', triggerStealthTap);
+    document.getElementById('brandEmblem').addEventListener('click', triggerStealthTap);
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.lang = btn.dataset.lang; saveState(); renderAll(); });
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.getElementById('openInboxBtn').addEventListener('click', () => { switchView('account'); document.getElementById('inboxCard').scrollIntoView({ behavior: 'smooth' }); });
+    document.getElementById('openSupportBtn').addEventListener('click', () => { switchView('account'); document.getElementById('supportCard').scrollIntoView({ behavior: 'smooth' }); });
+    document.getElementById('pinnedBanner').addEventListener('click', () => switchView('signals'));
+
+    // Auth Tabs
+    document.getElementById('tabSignup').addEventListener('click', () => {
+      clearError('signupErrorBox');
+      clearError('loginErrorBox');
+      document.getElementById('tabSignup').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('signupForm').style.display = 'flex';
+      document.getElementById('loginForm').style.display = 'none';
+    });
+    document.getElementById('tabLogin').addEventListener('click', () => {
+      clearError('signupErrorBox');
+      clearError('loginErrorBox');
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabSignup').classList.remove('active');
+      document.getElementById('loginForm').style.display = 'flex';
+      document.getElementById('signupForm').style.display = 'none';
+      const suEmail = document.getElementById('suEmail').value.trim();
+      if (suEmail && !document.getElementById('liEmail').value.trim()) {
+        document.getElementById('liEmail').value = suEmail;
+      }
+    });
+    document.getElementById('countrySearch').addEventListener('input', e => {
+      populateCountries(document.getElementById('suCountry'), e.target.value);
+    });
+
+    // Sign Up
+    document.getElementById('signupForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      clearError('signupErrorBox');
+      const btn = document.getElementById('signupSubmitBtn');
+      const prevText = btn.textContent;
+      const email = document.getElementById('suEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('suPass').value;
+      const firstName = document.getElementById('suFirst').value.trim();
+      const lastName = document.getElementById('suLast').value.trim();
+      const country = document.getElementById('suCountry').value || 'FR';
+
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      try {
+        if (firebaseEnabled && fbAuth) {
+          const cred = await createUserWithEmailAndPassword(fbAuth, email, pass);
+          fbUid = cred.user.uid;
+          const profile = {
+            uid: cred.user.uid, email, firstName, lastName, country,
+            ringtone: 'opening', createdAt: Date.now(), onboardingAck: false,
+            isAgent: false, agentRole: ''
+          };
+          await setDoc(doc(fbDb, 'users', cred.user.uid), profile, { merge: true });
+          const idx = state.users.findIndex(u => (u.email || '').toLowerCase() === email);
+          if (idx >= 0) state.users[idx] = Object.assign(state.users[idx], profile);
+          else state.users.push(profile);
+          state.currentUserEmail = email;
+          onboardingDismissedThisSession = false;
+          pushInbox(email, 'Welcome to TradePulse', `Hello ${firstName}, your 30-day Free plan is active (1 signal/day).`, `Version ${APP_VERSION}`);
+          pushInbox(email, 'How-to-Work & Risk Guide', 'Always respect Stop Loss (SL). Upgrade to 1 Semaine (15€) or 1 Mois (50€) for 2–5 signals/day.');
+          saveState();
+          startFirebaseListeners(email);
+          renderAll();
+          return;
+        }
+
+        const existing = state.users.find(u => (u.email || '').toLowerCase() === email);
+        const user = existing || {
+          email, firstName, lastName, password: pass, country,
+          ringtone: 'opening', createdAt: Date.now(), onboardingAck: false,
+          isAgent: false, agentRole: ''
+        };
+        if (!existing) {
+          state.users.push(user);
+          pushInbox(email, 'Welcome to TradePulse', `Hello ${firstName}, your 30-day Free plan is active (1 signal/day).`, `Version ${APP_VERSION}`);
+          pushInbox(email, 'How-to-Work & Risk Guide', 'Always respect Stop Loss (SL). Upgrade to 1 Semaine (15€) or 1 Mois (50€) for 2–5 signals/day.');
+        }
+        state.currentUserEmail = email;
+        onboardingDismissedThisSession = false;
+        saveState();
+        renderAll();
+      } catch (err) {
+        const msg = err?.code ? `${err.code}: ${err.message}` : (err?.message || 'Sign up failed');
+        showError('signupErrorBox', msg);
+        toast(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    });
+
+    // Sign In
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      clearError('loginErrorBox');
+      const btn = document.getElementById('loginSubmitBtn');
+      const prevText = btn.textContent;
+      const email = document.getElementById('liEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('liPass').value;
+
+      if (!email || !pass) {
+        showError('loginErrorBox', 'Please enter both email and password.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        if (firebaseEnabled && fbAuth) {
+          const cred = await signInWithEmailAndPassword(fbAuth, email, pass);
+          fbUid = cred.user.uid;
+          state.currentUserEmail = email;
+          const snap = await getDoc(doc(fbDb, 'users', cred.user.uid)).catch(() => null);
+          const profile = snap && snap.exists() ? snap.data() : { uid: cred.user.uid, email };
+          profile.email = (profile.email || email).toLowerCase();
+          profile.uid = cred.user.uid;
+          const idx = state.users.findIndex(u => (u.email || '').toLowerCase() === email);
+          if (idx >= 0) state.users[idx] = Object.assign(state.users[idx], profile);
+          else state.users.push(profile);
+          saveState();
+          startFirebaseListeners(email);
+          renderAll();
+          toast('Signed in');
+          return;
+        }
+
+        const user = state.users.find(u => (u.email || '').toLowerCase() === email && u.password === pass);
+        if (!user) {
+          showError('loginErrorBox', 'Invalid email or password.');
+          return;
+        }
+        state.currentUserEmail = email;
+        saveState();
+        renderAll();
+      } catch (err) {
+        const msg = err?.code ? `${err.code}: ${err.message}` : (err?.message || 'Sign in failed');
+        showError('loginErrorBox', msg);
+        toast(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    });
+
+    // Reset Password
+    document.getElementById('resetPassBtn').addEventListener('click', async () => {
+      clearError('loginErrorBox');
+      const email = document.getElementById('liEmail').value.trim().toLowerCase();
+      if (!email) {
+        showError('loginErrorBox', 'Enter your email first to receive a password reset link.');
+        return;
+      }
+      if (!firebaseEnabled || !fbAuth) {
+        showError('loginErrorBox', 'Password reset requires Firebase Authentication.');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(fbAuth, email);
+        toast('Reset email sent');
+        showError('loginErrorBox', `Password reset email sent to ${email}.`);
+      } catch (err) {
+        const msg = err?.code ? `${err.code}: ${err.message}` : (err?.message || 'Reset failed');
+        showError('loginErrorBox', msg);
+      }
+    });
+
+    // Confirm Onboarding
+    document.getElementById('confirmOnboardingBtn').addEventListener('click', () => {
+      const check = document.getElementById('ackRulesCheck');
+      if (!check.checked) check.checked = true;
+      onboardingDismissedThisSession = true;
+      document.getElementById('onboardingModal').classList.remove('active');
+
+      const user = getCurrentUser();
+      const email = (user?.email || state.currentUserEmail || '').toLowerCase();
+      if (email) {
+        const idx = state.users.findIndex(u => (u.email || '').toLowerCase() === email);
+        if (idx >= 0) state.users[idx].onboardingAck = true;
+        else state.users.push({ email, onboardingAck: true });
+      }
+      saveState();
+
+      if (firebaseEnabled && fbDb && fbUid) {
+        setDoc(doc(fbDb, 'users', fbUid), { onboardingAck: true }, { merge: true }).catch(() => {});
+      }
+      toast('Channel unlocked');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (firebaseEnabled && fbAuth) await signOut(fbAuth).catch(() => {});
+      state.currentUserEmail = null;
+      state.operatorUnlocked = false;
+      onboardingDismissedThisSession = false;
+      saveState();
+      switchView('signals');
+      renderAll();
+    });
+
+    // PIN
+    document.getElementById('submitPinBtn').addEventListener('click', () => {
+      if (document.getElementById('pinInput').value.trim() === OPERATOR_PIN) {
+        state.operatorUnlocked = true;
+        saveState();
+        document.getElementById('pinModal').classList.remove('active');
+        switchView('operator');
+        toast('Operator Desk unlocked');
+      } else {
+        toast('Invalid PIN');
+      }
+    });
+    document.getElementById('cancelPinBtn').addEventListener('click', () => document.getElementById('pinModal').classList.remove('active'));
+    document.getElementById('lockOperatorBtn').addEventListener('click', () => {
+      state.operatorUnlocked = false;
+      saveState();
+      switchView('signals');
+    });
+
+    // Feed delegation
+    document.getElementById('signalsFeed').addEventListener('click', async e => {
+      if (e.target.classList.contains('go-plans-btn')) return switchView('plans');
+      if (e.target.classList.contains('msg-img')) {
+        document.getElementById('lightboxImg').src = e.target.src;
+        document.getElementById('lightbox').classList.add('active');
+        return;
+      }
+      const reactBtn = e.target.closest('.react-btn');
+      if (reactBtn) {
+        const [id, emoji] = reactBtn.dataset.react.split('|');
+        const m = state.messages.find(x => x.id === id);
+        if (!m) return;
+        m.reactions = m.reactions || { '👍': 0, '🔥': 0, '🎯': 0 };
+        m.reactions[emoji] = (m.reactions[emoji] || 0) + 1;
+        saveState();
+        renderFeed();
+        if (firebaseEnabled && fbDb) {
+          await updateDoc(doc(fbDb, 'signals', id), { reactions: m.reactions }).catch(() => {});
+        }
+      }
+    });
+    document.getElementById('lightbox').addEventListener('click', () => document.getElementById('lightbox').classList.remove('active'));
+
+    // Checkout & Invoice
+    document.getElementById('plansGrid').addEventListener('click', e => {
+      const btn = e.target.closest('.checkout-btn');
+      if (!btn) return;
+      const plan = PLANS.find(p => p.id === btn.dataset.plan);
+      if (!plan) return;
+      state.pendingPlan = plan.id;
+      document.getElementById('checkoutTitle').textContent = `${plan.name} — ${plan.price}`;
+      document.getElementById('checkoutDesc').textContent = plan.quota;
+      document.getElementById('checkoutModal').classList.add('active');
+    });
+    document.getElementById('closeCheckoutBtn').addEventListener('click', () => document.getElementById('checkoutModal').classList.remove('active'));
+
+    document.getElementById('confirmPayBtn').addEventListener('click', async () => {
+      const user = getCurrentUser();
+      const plan = PLANS.find(p => p.id === state.pendingPlan);
+      if (!user || !user.email || !plan) return;
+      const days = plan.id === 'week' ? 7 : 30;
+      user.planName = plan.name.toUpperCase();
+      user.planExpiresAt = Date.now() + days * 86400000;
+      const inv = {
+        id: 'INV-' + Date.now().toString().slice(-6),
+        plan: plan.name, amount: plan.price, email: user.email, date: new Date().toLocaleString()
+      };
+      state.invoices[user.email.toLowerCase()] = inv;
+      pushInbox(user.email, `Invoice ${inv.id}`, `Plan ${plan.name} (${plan.price}) activated for ${days} days.`, inv.date);
+      saveState();
+      if (firebaseEnabled && fbDb && fbUid) {
+        await setDoc(doc(fbDb, 'users', fbUid), { planName: user.planName, planExpiresAt: user.planExpiresAt }, { merge: true }).catch(() => {});
+      }
+      document.getElementById('checkoutModal').classList.remove('active');
+      renderAll();
+      toast('Plan activated & invoice issued');
+    });
+
+    function openInvoice() {
+      const user = getCurrentUser();
+      const inv = user && state.invoices[(user.email || '').toLowerCase()];
+      if (!inv) return toast('No invoice yet');
+      document.getElementById('invoiceContent').innerHTML = `
+        <strong>TradePulse Invoice</strong>
+        <div>ID: <strong>${inv.id}</strong></div>
+        <div>Client: ${inv.email}</div>
+        <div>Plan: ${inv.plan} — <strong>${inv.amount}</strong></div>
+        <div class="muted">${inv.date}</div>
+      `;
+      document.getElementById('invoiceModal').classList.add('active');
+    }
+    document.getElementById('openInvoiceBtn').addEventListener('click', openInvoice);
+    document.getElementById('printInvoiceBtn').addEventListener('click', () => window.print());
+    document.getElementById('closeInvoiceBtn').addEventListener('click', () => document.getElementById('invoiceModal').classList.remove('active'));
+
+    // Account & Inbox
+    document.getElementById('saveAccountBtn').addEventListener('click', async () => {
+      const user = getCurrentUser();
+      if (!user || !user.email) return;
+      user.firstName = document.getElementById('accFirstName').value.trim() || user.firstName;
+      user.lastName = document.getElementById('accLastName').value.trim() || user.lastName;
+      user.country = document.getElementById('accCountry').value || user.country;
+      user.ringtone = document.getElementById('accRingtone').value || 'opening';
+      saveState();
+      if (firebaseEnabled && fbDb && fbUid) {
+        await setDoc(doc(fbDb, 'users', fbUid), {
+          firstName: user.firstName, lastName: user.lastName, country: user.country, ringtone: user.ringtone
+        }, { merge: true }).catch(() => {});
+      }
+      renderAccountAndInbox();
+      toast('Profile saved');
+    });
+    document.getElementById('previewToneBtn').addEventListener('click', () => {
+      const toneId = document.getElementById('accRingtone').value;
+      playTone(toneId);
+      const t = RINGTONES.find(r => r.id === toneId);
+      if (t) toast(t.label.trim());
+    });
+    document.getElementById('accRingtone').addEventListener('change', e => playTone(e.target.value));
+    document.getElementById('reopenGuideBtn').addEventListener('click', () => {
+      const user = getCurrentUser();
+      if (!user) return;
+      onboardingDismissedThisSession = false;
+      user.onboardingAck = false;
+      syncGates();
+    });
+    document.getElementById('markAllReadBtn').addEventListener('click', () => {
+      const user = getCurrentUser();
+      if (!user || !user.email) return;
+      (state.inboxes[user.email.toLowerCase()] || []).forEach(i => { i.read = true; });
+      saveState();
+      renderAccountAndInbox();
+    });
+
+    // Support Chat
+    document.querySelectorAll('.canned-btn').forEach(b => {
+      b.addEventListener('click', () => { document.getElementById('supportInput').value = b.dataset.msg; });
+    });
+    document.getElementById('sendSupportBtn').addEventListener('click', async () => {
+      const user = getCurrentUser();
+      const text = document.getElementById('supportInput').value.trim();
+      if (!user || !user.email || !text) return;
+      const canManage = state.operatorUnlocked || Boolean(user.isAgent);
+      const target = canManage ? (document.getElementById('supportThreadSelect').value || user.email).toLowerCase() : user.email.toLowerCase();
+      ensureSupportThread(target);
+      state.supportThreads[target].push({ sender: user.email.toLowerCase(), text, at: Date.now() });
+      document.getElementById('supportInput').value = '';
+      saveState();
+      renderSupport();
+      if (firebaseEnabled && fbDb) {
+        await setDoc(doc(fbDb, 'supportThreads', encodeURIComponent(target)), {
+          threadEmail: target, messages: state.supportThreads[target]
+        }, { merge: true }).catch(() => {});
+      }
+    });
+    document.getElementById('supportThreadSelect').addEventListener('change', renderSupport);
+
+    // Operator Desk Tabs & Actions
+    document.getElementById('opTabs').addEventListener('click', e => {
+      const tab = e.target.closest('.pill-tab');
+      if (!tab) return;
+      document.querySelectorAll('#opTabs .pill-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.op-panel').forEach(p => { p.style.display = p.id === 'op-' + tab.dataset.optab ? 'block' : 'none'; });
+    });
+
+    document.getElementById('publishBtn').addEventListener('click', () => {
+      const kind = document.getElementById('pubType').value;
+      const note = document.getElementById('pubNote').value.trim();
+      const pin = document.getElementById('pubPin').checked;
+      const file = document.getElementById('pubImage').files?.[0];
+
+      const commit = async (imgData) => {
+        if (pin) state.messages.forEach(m => { m.pinned = false; });
+        const id = 'm-' + Date.now();
+        const item = {
+          id, kind,
+          symbol: document.getElementById('pubSymbol').value,
+          side: document.getElementById('pubSide').value,
+          entry: parseFloat(document.getElementById('pubEntry').value) || 0,
+          sl: parseFloat(document.getElementById('pubSl').value) || 0,
+          tp: parseFloat(document.getElementById('pubTp').value) || 0,
+          status: 'open', notified: false, pinned: pin,
+          note, image: imgData || '', createdAt: Date.now(),
+          reactions: { '👍': 0, '🔥': 0, '🎯': 0 }
+        };
+        state.messages.unshift(item);
+        document.getElementById('pubNote').value = '';
+        document.getElementById('pubImage').value = '';
+        saveState();
+        renderFeed();
+        renderOperator();
+        const curUser = getCurrentUser();
+        playTone(curUser?.ringtone || 'opening');
+        toast('Published');
+        if (firebaseEnabled && fbDb) {
+          await setDoc(doc(fbDb, 'signals', id), item).catch(() => {});
+        }
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => commit(reader.result);
+        reader.readAsDataURL(file);
+      } else {
+        commit('');
+      }
+    });
+
+    document.getElementById('opSignalsList').addEventListener('click', async e => {
+      const mark = e.target.closest('.op-mark');
+      if (mark) {
+        const [id, status] = mark.dataset.id.split('|');
+        const m = state.messages.find(x => x.id === id);
+        if (m) {
+          m.status = status; m.notified = true; saveState(); renderFeed(); renderOperator();
+          const curUser = getCurrentUser();
+          playTone(curUser?.ringtone || 'opening');
+          if (firebaseEnabled && fbDb) await updateDoc(doc(fbDb, 'signals', id), { status, notified: true }).catch(() => {});
+        }
+        return;
+      }
+      const del = e.target.closest('.op-del');
+      if (del) {
+        const id = del.dataset.id;
+        state.messages = state.messages.filter(x => x.id !== id);
+        saveState(); renderFeed(); renderOperator();
+        if (firebaseEnabled && fbDb) await deleteDoc(doc(fbDb, 'signals', id)).catch(() => {});
+      }
+    });
+
+    document.getElementById('grantDuration').addEventListener('change', e => {
+      document.getElementById('customDaysWrap').style.display = e.target.value === 'custom' ? 'flex' : 'none';
+    });
+
+    document.getElementById('grantAccessBtn').addEventListener('click', async () => {
+      const email = (document.getElementById('grantUserSelect').value || '').toLowerCase();
+      const user = state.users.find(u => (u.email || '').toLowerCase() === email);
+      if (!user) return;
+      const dur = document.getElementById('grantDuration').value;
+      if (dur === 'lifetime') {
+        user.grant = { lifetime: true, expiresAt: null };
+        pushInbox(email, 'Complimentary Access', 'Lifetime access granted by Operator Desk.');
+      } else {
+        const days = dur === 'custom' ? Math.max(1, parseInt(document.getElementById('grantCustomDays').value, 10) || 7) : parseInt(dur, 10);
+        user.grant = { lifetime: false, expiresAt: Date.now() + days * 86400000 };
+        pushInbox(email, 'Complimentary Access', `${days}-day access granted by Operator Desk.`);
+      }
+      saveState(); renderOperator(); renderAccountAndInbox(); toast('Grant applied');
+      if (firebaseEnabled && fbDb && user.uid) {
+        await setDoc(doc(fbDb, 'users', user.uid), { grant: user.grant }, { merge: true }).catch(() => {});
+      }
+    });
+
+    document.getElementById('assignAgentBtn').addEventListener('click', async () => {
+      const email = (document.getElementById('grantUserSelect').value || '').toLowerCase();
+      const user = state.users.find(u => (u.email || '').toLowerCase() === email);
+      if (!user) return;
+      user.isAgent = true;
+      user.agentRole = document.getElementById('agentRoleInput').value.trim() || 'Support Agent';
+      saveState(); renderOperator(); toast('Support agent assigned');
+      if (firebaseEnabled && fbDb && user.uid) {
+        await setDoc(doc(fbDb, 'users', user.uid), { isAgent: true, agentRole: user.agentRole }, { merge: true }).catch(() => {});
+      }
+    });
+
+    document.getElementById('usersTableBody').addEventListener('click', async e => {
+      const rev = e.target.closest('.revoke-grant');
+      if (rev) {
+        const target = (rev.dataset.email || '').toLowerCase();
+        const u = state.users.find(x => (x.email || '').toLowerCase() === target);
+        if (u) {
+          u.grant = null; saveState(); renderOperator(); renderAccountAndInbox();
+          if (firebaseEnabled && fbDb && u.uid) await setDoc(doc(fbDb, 'users', u.uid), { grant: null }, { merge: true }).catch(() => {});
+        }
+        return;
+      }
+      const tog = e.target.closest('.toggle-agent');
+      if (tog) {
+        const target = (tog.dataset.email || '').toLowerCase();
+        const u = state.users.find(x => (x.email || '').toLowerCase() === target);
+        if (u) {
+          u.isAgent = !u.isAgent; saveState(); renderOperator();
+          if (firebaseEnabled && fbDb && u.uid) await setDoc(doc(fbDb, 'users', u.uid), { isAgent: u.isAgent }, { merge: true }).catch(() => {});
+        }
+      }
+    });
+
+    document.getElementById('sendBroadcastBtn').addEventListener('click', () => {
+      const msg = document.getElementById('broadcastMsg').value.trim();
+      if (!msg) return;
+      for (const u of state.users) pushInbox(u.email, `Update (${APP_VERSION})`, msg);
+      document.getElementById('broadcastMsg').value = '';
+      saveState(); renderAccountAndInbox(); toast('Sent to client inboxes');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `tradepulse-${APP_VERSION}.json`; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importJsonFile').click());
+    document.getElementById('importJsonFile').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = Object.assign(defaultState(), JSON.parse(r.result));
+          saveState(); renderAll(); toast('Backup restored');
+        } catch { toast('Invalid JSON'); }
+      };
+      r.readAsText(f);
+    });
+
+    // Init
+    populateCountries(document.getElementById('suCountry'));
+    populateCountries(document.getElementById('accCountry'));
+    populateRingtones();
+    renderAll();
+
+    if (firebaseEnabled && fbAuth) {
+      onAuthStateChanged(fbAuth, async (user) => {
+        if (user) {
+          fbUid = user.uid;
+          const email = (user.email || '').toLowerCase();
+          state.currentUserEmail = email;
+          const snap = await getDoc(doc(fbDb, 'users', user.uid)).catch(() => null);
+          if (snap && snap.exists()) {
+            const profile = Object.assign({ uid: user.uid, email }, snap.data());
+            profile.email = (profile.email || email).toLowerCase();
+            const idx = state.users.findIndex(u => (u.email || '').toLowerCase() === email);
+            if (idx >= 0) {
+              const prevAck = state.users[idx].onboardingAck;
+              state.users[idx] = Object.assign(state.users[idx], profile);
+              if (prevAck && profile.onboardingAck === undefined) state.users[idx].onboardingAck = true;
+            } else {
+              state.users.push(profile);
+            }
+          }
+          startFirebaseListeners(email);
+          saveState();
+          renderAll();
+        } else if (authInitialized) {
+          fbUid = null;
+          unsubs.forEach(fn => fn());
+          unsubs = [];
+          state.currentUserEmail = null;
+          onboardingDismissedThisSession = false;
+          renderAll();
+        }
+        authInitialized = true;
+      });
+    }
+  </script>
+</body>
+</html>
