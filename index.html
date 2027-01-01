@@ -1,0 +1,259 @@
+=1.0" />
+  <title>TradePulse — Abonnement 1 Mois</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+      --accent: #635bff;
+      --accent-hover: #4f46e5;
+      --ok: #16a34a;
+      --warn: #d97706;
+      err: #dc2626;
+      --border: #243044;
+    }
+    * { box-sizborder-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
+    .price-box {
+      background: #0d131d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .price { font-size: 1.8rem; font-weight: 700; }
+    .price span { font-size: 0.95rem; color: var(--muted); font-weight: 400; }
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #182232;
+      color: var(--muted);
+    }
+    .status.active { background: rgba(22, 163, 74, 0.16); color: #86efac; }
+    .status.warn { background: rgba(217, 119, 6, 0.16); color: #fcd34d; }
+    .status.err { background: rgba(220, 38, 38, 0.16); color: #fca5a5; }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .user-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .msg {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      min-height: 20px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="user-bar">
+      <span id="userEmail">جاري التحقق من الحساب...</span>
+      <span id="planBadge">1 MOIS</span>
+    </div>
+
+    <h1>TradePulse — 1 Mois</h1>
+    <p class="sub">اشتراك شهري واحد متجدد تلقائياً عبر Stripe بعملة EUR</p>
+
+    <div class="price-box">
+      <div class="price">50,00 € <span>/ شهر</span></div>
+      <div id="subStatus" class="status">بانتظار حالة الاشتراك...</div>
+    </div>
+
+    <button id="subscribe1MoisBtn" data-plan="1_mois" disabled>
+      اشتراك 1 Mois (50€)
+    </button>
+
+    <div id="feedbackMsg" class="msg"></div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getFirestore, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    // استبدل هذه القيم بإعدادات مشروع Firebase الخاص بك
+    const firebaseConfig = {
+      apiKey: 'YOUR_FIREBASE_API_KEY',
+      authDomain: 'YOUR_PROJECT.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT.appspot.com',
+      messagingSenderId: 'YOUR_SENDER_ID',
+      appId: 'YOUR_APP_ID',
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const userEmailEl = document.getElementById('userEmail');
+    const subStatusEl = document.getElementById('subStatus');
+    const feedbackEl = document.getElementById('feedbackMsg');
+    const subscribeBtn = document.getElementById('subscribe1MoisBtn');
+
+    let currentUser = null;
+    let unsubscribeUserDoc = null;
+
+    function setMessage(text, type = '') {
+      feedbackEl.textContent = text;
+      feedbackEl.className = `msg ${type}`;
+    }
+
+    function consumeStripeReturnParams() {
+      const params = new URLSearchParams(window.location.search);
+      const stripeParam = params.get('stripe');
+      if (!stripeParam) return null;
+
+      params.delete('stripe');
+      params.delete('session_id');
+      const qs = params.toString();
+      const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, document.title, cleanUrl);
+      return stripeParam;
+    }
+
+    function renderSubscriptionState(data) {
+      const now = Date.now();
+      const expiresAt = Number(data?.planExpiresAt || 0);
+      const isActive =
+        data?.plan === '1_MOIS' &&
+        data?.planStatus === 'active' &&
+        expiresAt > now;
+
+      if (isActive) {
+        const expDate = new Date(expiresAt).toLocaleDateString('fr-FR');
+        subStatusEl.className = 'status active';
+        subStatusEl.textContent = `الاشتراك نشط (1 Mois) — ينتهي/يتجدد: ${expDate}`;
+        subscribeBtn.textContent = 'الاشتراك الشهري مفعّل';
+        subscribeBtn.disabled = true;
+        return;
+      }
+
+      if (data?.planStatus === 'past_due') {
+        subStatusEl.className = 'status warn';
+        subStatusEl.textContent = 'تعذر تجديد الدفعة الأخيرة — حدّث بطاقتك';
+      } else if (data?.planStatus === 'canceled') {
+        subStatusEl.className = 'status err';
+        subStatusEl.textContent = 'تم إلغاء الاشتراك — يمكنك إعادة التفعيل';
+      } else {
+        subStatusEl.className = 'status';
+        subStatusEl.textContent = 'غير مشترك حالياً';
+      }
+
+      subscribeBtn.textContent = 'اشتراك 1 Mois (50€)';
+      subscribeBtn.disabled = !currentUser;
+    }
+
+    async function startMonthlyCheckout() {
+      if (!currentUser?.uid) {
+        setMessage('سجّل الدخول أولاً قبل بدء الاشتراك.', 'err');
+        return;
+      }
+
+      subscribeBtn.disabled = true;
+      subscribeBtn.textContent = 'جاري تحويلك إلى Stripe...';
+      setMessage('');
+
+      try {
+        const res = await fetch('/api/create-subscription-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            uid: currentUser.uid,
+            email: currentUser.email || '',
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || 'تعذر إنشاء جلسة الاشتراك');
+        }
+
+        window.location.href = data.url;
+      } catch (err) {
+        setMessage(err.message || 'حدث خطأ أثناء الاتصال بالخادم.', 'err');
+        subscribeBtn.disabled = false;
+        subscribeBtn.textContent = 'اشتراك 1 Mois (50€)';
+      }
+    }
+
+    const returnStatus = consumeStripeReturnParams();
+    if (returnStatus === 'success') {
+      setMessage('تم إتمام الدفع، جاري تحديث حالة الاشتراك من الخادم...', 'active');
+    } else if (returnStatus === 'cancel') {
+      setMessage('تم إلغاء عملية الاشتراك.', 'warn');
+    }
+
+    subscribeBtn.addEventListener('click', startMonthlyCheckout);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user || null;
+
+      if (unsubscribeUserDoc) {
+        unsubscribeUserDoc();
+        unsubscribeUserDoc = null;
+      }
+
+      if (!currentUser) {
+        userEmailEl.textContent = 'غير مسجل الدخول';
+        subscribeBtn.disabled = true;
+        renderSubscriptionState(null);
+        return;
+      }
+
+      userEmailEl.textContent = currentUser.email || currentUser.uid;
+      subscribeBtn.disabled = false;
+
+      const userRef = doc(db, 'users', currentUser.uid);
+      unsubscribeUserDoc = onSnapshot(
+        userRef,
+        (snap) => {
+          renderSubscriptionState(snap.exists() ? snap.data() : null);
+        },
+        (err) => {
+          console.error('Firestore listener error:', err);
+          setMessage('تعذر قراءة حالة الاشتراك من Firestore.', 'err');
+        }
+      );
+    });
+  </script>
+</body>
+</html>
